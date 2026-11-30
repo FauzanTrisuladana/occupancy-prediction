@@ -7,6 +7,7 @@ import { DashboardHeader, DashboardHeaderActions } from '#/components/ui'
 import { DENAH_ROOMS, Denah } from '#/components/ui/denah'
 import type { StatusLevelType } from '#/components/ui/status-level'
 import { RoomDetailDialog } from '#/components/pages/dashboard'
+import { useWebSocketStatus } from '#/hooks/useOccupancyWebSocket'
 import { normalizeOccupancyStatus } from '#/services/roomUtils'
 import { getDashboardOverview } from '#/services/dashboardService'
 
@@ -19,11 +20,12 @@ function DashboardPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
 
   const getDashboardOverviewFn = useServerFn(getDashboardOverview)
+  const wsState = useWebSocketStatus()
 
   const overviewQuery = useQuery({
     queryKey: ['dashboard-overview'],
     queryFn: () => getDashboardOverviewFn(),
-    refetchInterval: 30000,
+    refetchInterval: wsState.status === 'connected' ? false : 30000,
     refetchIntervalInBackground: false,
     staleTime: 1000 * 30,
     placeholderData: (previousData) => previousData,
@@ -72,7 +74,7 @@ function DashboardPage() {
         subtitle="Lihat status okupansi biner seluruh ruangan secara real-time"
         actions={
           <DashboardHeaderActions
-            showCountdown={true}
+            showCountdown={wsState.status !== 'connected'}
             showTimeRange={false}
             onRefresh={() => overviewQuery.refetch()}
             isRefreshing={overviewQuery.isFetching}

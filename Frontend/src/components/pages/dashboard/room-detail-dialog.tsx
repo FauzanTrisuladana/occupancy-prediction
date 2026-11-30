@@ -22,6 +22,7 @@ import { MetricsGrid } from '#/components/ui/metrics-grid'
 import type { MetricItem } from '#/components/ui/metrics-grid'
 import type { TrendPoint } from '#/components/ui/metric-card'
 import { cn } from '#/lib/utils'
+import { useWebSocketStatus } from '#/hooks/useOccupancyWebSocket'
 import {
   extractApiTime,
   formatApiDateTime,
@@ -55,6 +56,7 @@ export function RoomDetailDialog({
   const queryClient = useQueryClient()
   const getRoomLiveFn = useServerFn(getRoomLiveDetail)
   const getHistoryChartFn = useServerFn(getHistoryChart)
+  const wsState = useWebSocketStatus()
 
   const canFetchLive = Boolean(
     isOpen && roomId && registeredApRoomIds.includes(roomId),
@@ -64,7 +66,7 @@ export function RoomDetailDialog({
     queryKey: ['room-live', roomId],
     queryFn: () => getRoomLiveFn({ data: { roomId: roomId ?? '' } }),
     enabled: canFetchLive,
-    refetchInterval: 15000,
+    refetchInterval: wsState.status === 'connected' ? false : 15000,
     refetchIntervalInBackground: false,
     staleTime: 10000,
   })
@@ -81,7 +83,7 @@ export function RoomDetailDialog({
         },
       }),
     enabled: canFetchLive,
-    refetchInterval: 15000,
+    refetchInterval: wsState.status === 'connected' ? false : 15000,
     refetchIntervalInBackground: false,
     staleTime: 10000,
   })

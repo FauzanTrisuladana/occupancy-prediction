@@ -25,4 +25,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
   CMD ["/opt/venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
 
-CMD ["/opt/venv/bin/python", "-B", "-u", "-m", "gunicorn", "--workers", "2", "--threads", "4", "--bind", "0.0.0.0:8000", "--timeout", "60", "app:app"]
+CMD ["/opt/venv/bin/python", "-B", "-u", "-m", "gunicorn", "--worker-class", "gthread", "--workers", "1", "--threads", "64", "--bind", "0.0.0.0:8000", "--timeout", "60", "app:app"]

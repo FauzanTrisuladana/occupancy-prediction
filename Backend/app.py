@@ -3,10 +3,13 @@
 
 import json
 import os
+import queue
+import threading
 from datetime import datetime, timedelta
 from typing import Any
 
 from flask import Flask, jsonify, request
+from flask_sock import Sock
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy import desc, func, select
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -42,10 +45,45 @@ def _parse_datetime(raw: str | None) -> datetime | None:
     return None
 
 
+class OccupancyBroadcaster:
+    """Thread-safe in-memory pub/sub hub for live sensor WebSocket broadcasts."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._subscribers: set[queue.Queue[str]] = set()
+
+    def subscribe(self) -> queue.Queue[str]:
+        q: queue.Queue[str] = queue.Queue(maxsize=100)
+        with self._lock:
+            self._subscribers.add(q)
+        return q
+
+    def unsubscribe(self, q: queue.Queue[str]) -> None:
+        with self._lock:
+            self._subscribers.discard(q)
+
+    def publish(self, event: dict[str, Any]) -> None:
+        payload = json.dumps(event)
+        with self._lock:
+            subscribers = list(self._subscribers)
+        for q in subscribers:
+            if q.full():
+                try:
+                    q.get_nowait()
+                except queue.Empty:
+                    pass
+            try:
+                q.put_nowait(payload)
+            except queue.Full:
+                pass
+
+
 def create_app(db_url: str | None = None) -> Flask:
     """Create and configure API-only Flask application instance."""
     app = Flask(__name__, static_folder=None, template_folder=None)
     app.config["SECRET_KEY"] = SECRET_KEY
+    sock = Sock(app)
+    broadcaster = OccupancyBroadcaster()
 
     engine = create_db_engine(db_url)
     SessionLocal = create_session_factory(engine)
@@ -272,20 +310,73 @@ def create_app(db_url: str | None = None) -> Flask:
             session.commit()
             session.refresh(reading)
 
+            reading_dict = {
+                **reading.to_dict(),
+                "prob_empty": prediction["prob_empty"],
+                "prob_occupied": prediction["prob_occupied"],
+            }
+            broadcaster.publish(
+                {
+                    "type": "sensor_update",
+                    "room_id": reading_dict["room_id"],
+                    "occupancy": reading_dict["occupancy"],
+                    "level": reading_dict["level"],
+                    "status_label": reading_dict["status_label"],
+                    "confidence": reading_dict["confidence"],
+                    "last_sync": reading_dict["ts"],
+                    "data": reading_dict,
+                }
+            )
+
             return (
                 jsonify(
                     {
                         "success": True,
                         "message": "Data sensor berhasil disimpan dan diprediksi.",
-                        "data": {
-                            **reading.to_dict(),
-                            "prob_empty": prediction["prob_empty"],
-                            "prob_occupied": prediction["prob_occupied"],
-                        },
+                        "data": reading_dict,
                     }
                 ),
                 201,
             )
+
+    @sock.route("/ws")
+    def occupancy_ws(ws):
+        """Stream live occupancy updates to connected clients."""
+        client_queue = broadcaster.subscribe()
+        try:
+            ws.send(
+                json.dumps(
+                    {
+                        "type": "connected",
+                        "service": "occupancy-prediction-backend",
+                        "last_sync": now_local_naive().strftime("%Y-%m-%d %H:%M:%S"),
+                    }
+                )
+            )
+            while True:
+                while True:
+                    try:
+                        outbound = client_queue.get_nowait()
+                    except queue.Empty:
+                        break
+                    ws.send(outbound)
+
+                incoming = ws.receive(timeout=0.25)
+                if incoming is not None:
+                    text = str(incoming).strip()
+                    if text == "ping":
+                        ws.send(
+                            json.dumps(
+                                {
+                                    "type": "pong",
+                                    "ts": now_local_naive().strftime("%Y-%m-%d %H:%M:%S"),
+                                }
+                            )
+                        )
+        except Exception:
+            pass
+        finally:
+            broadcaster.unsubscribe(client_queue)
 
     # ------------------------------------------------------------------
     # Dashboard & Live Room Endpoints

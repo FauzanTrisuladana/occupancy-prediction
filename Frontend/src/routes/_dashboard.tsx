@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Header } from '#/components/ui/header'
 import { Sidebar, defaultNavItems } from '#/components/ui/sidebar'
+import { useOccupancyWebSocket } from '#/hooks/useOccupancyWebSocket'
 import { extractApiTime } from '#/services/roomUtils'
 import type { AuthUser } from '#/services/authService'
 import {
@@ -44,11 +45,12 @@ function DashboardLayout() {
 
   const getDashboardOverviewFn = useServerFn(getDashboardOverview)
   const logoutUserFn = useServerFn(logoutUser)
+  const wsState = useOccupancyWebSocket(true)
 
   const syncQuery = useQuery({
     queryKey: ['dashboard-overview'],
     queryFn: () => getDashboardOverviewFn(),
-    refetchInterval: 30000,
+    refetchInterval: wsState.status === 'connected' ? false : 30000,
     refetchIntervalInBackground: false,
     staleTime: 15000,
   })
@@ -93,11 +95,18 @@ function DashboardLayout() {
   const userName = currentUser?.name ?? 'Pengguna'
   const userEmail = currentUser?.email ?? '-'
 
-  const connectionState = syncQuery.isError ? 'disconnected' : 'synced'
-  const lastSyncTime = extractApiTime(syncQuery.data?.last_sync) || '-'
+  const connectionState = syncQuery.isError
+    ? 'disconnected'
+    : wsState.status === 'connected'
+      ? 'synced'
+      : 'connected'
+  const lastSyncTime =
+    wsState.lastSync || extractApiTime(syncQuery.data?.last_sync) || '-'
   const connectionLabel = syncQuery.isError
     ? 'Terputus'
-    : `Last sync: ${lastSyncTime}`
+    : wsState.status === 'connected'
+      ? `Live WS · ${lastSyncTime}`
+      : `Last sync: ${lastSyncTime}`
 
   return (
     <div className="flex h-screen h-dvh w-screen overflow-hidden bg-neutral-n20/60 dark:bg-neutral-n900 font-sans antialiased text-neutral-n900">

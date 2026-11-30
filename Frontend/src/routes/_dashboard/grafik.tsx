@@ -14,6 +14,7 @@ import {
   OccupancyTimelineCard,
   TempHumidityCard,
 } from '#/components/pages/grafik'
+import { useWebSocketStatus } from '#/hooks/useOccupancyWebSocket'
 import { getDashboardOverview } from '#/services/dashboardService'
 import {
   getHistoryChart,
@@ -45,6 +46,7 @@ function GrafikPage() {
 
   const getHistoryChartFn = useServerFn(getHistoryChart)
   const getDashboardOverviewFn = useServerFn(getDashboardOverview)
+  const wsState = useWebSocketStatus()
 
   const historyQuery = useQuery({
     queryKey: ['history-grafik', { room, range, from, to, limit }],
@@ -63,7 +65,7 @@ function GrafikPage() {
         },
       })
     },
-    refetchInterval: 30000,
+    refetchInterval: wsState.status === 'connected' ? false : 30000,
     refetchIntervalInBackground: false,
     staleTime: 1000 * 30,
     placeholderData: (previousData) => previousData,
@@ -120,7 +122,7 @@ function GrafikPage() {
         subtitle="Analisis tren 5 fitur Machine Learning dan riwayat status okupansi biner per ruangan"
         actions={
           <DashboardHeaderActions
-            showCountdown={true}
+            showCountdown={wsState.status !== 'connected'}
             onRefresh={() => historyQuery.refetch()}
             isRefreshing={historyQuery.isFetching}
             lastUpdatedAt={historyQuery.dataUpdatedAt}
