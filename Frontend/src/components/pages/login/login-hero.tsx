@@ -28,7 +28,7 @@ export function LoginHero({ className }: LoginHeroProps) {
 
         {/* Brand Titles */}
         <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-primary-600 tracking-tight leading-tight mb-2 sm:mb-3">
-          Pendeteksi Keramaian
+          Prediksi Okupansi Ruangan
         </h2>
         <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-primary-600 tracking-tight leading-snug mb-1">
           Departemen Teknik Elektro Dan Informatika

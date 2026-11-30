@@ -20,7 +20,6 @@ export interface MetricsGridProps extends React.HTMLAttributes<HTMLDivElement> {
   isLive?: boolean
   updatedAt?: string
   metrics?: MetricItem[]
-  estimatedPeople?: string
   confidence?: string
   onClose?: () => void
 }
@@ -29,11 +28,10 @@ export const defaultMetrics: MetricItem[] = []
 
 export function MetricsGrid({
   roomName = '-',
-  statusLevel = 'low',
+  statusLevel = 'empty',
   isLive = true,
   updatedAt = '-',
   metrics = defaultMetrics,
-  estimatedPeople,
   confidence,
   onClose,
   className,
@@ -48,12 +46,12 @@ export function MetricsGrid({
       {...props}
     >
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 flex-wrap">
           <h3 className="font-sans font-bold text-xl text-neutral-n900 dark:text-neutral-n10 tracking-tight">
             {roomName}
           </h3>
-          <StatusLevel status={statusLevel} size="sm" />
+          <StatusLevel status={statusLevel} size="sm" showDot />
         </div>
 
         <div className="flex items-center gap-3">
@@ -77,30 +75,25 @@ export function MetricsGrid({
         </div>
       </div>
 
-      {/* Optional room summary pill if estimatedPeople / confidence is provided */}
-      {(estimatedPeople || confidence) && (
-        <div className="flex items-center gap-2 text-tiny-medium text-neutral-n500 dark:text-neutral-n400 bg-neutral-n20 dark:bg-neutral-n700/60 px-3 py-1.5 rounded-lg border border-neutral-n30 dark:border-neutral-n600">
-          {estimatedPeople && (
-            <span>
-              Estimasi:{' '}
-              <strong className="text-neutral-n800 dark:text-neutral-n10">
-                {estimatedPeople}
-              </strong>
-            </span>
-          )}
-          {estimatedPeople && confidence && <span>•</span>}
-          {confidence && (
-            <span>
-              Akurasi:{' '}
-              <strong className="text-neutral-n800 dark:text-neutral-n10">
-                {confidence}
-              </strong>
-            </span>
-          )}
-        </div>
-      )}
+      {/* Binary Prediction & Confidence Summary Pill */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-tiny-medium text-neutral-n600 dark:text-neutral-n300 bg-neutral-n20 dark:bg-neutral-n700/60 px-3 py-2 rounded-lg border border-neutral-n30 dark:border-neutral-n600">
+        <span>
+          Status Okupansi:{' '}
+          <strong className="text-neutral-n900 dark:text-neutral-n10">
+            {statusLevel === 'occupied' ? 'Ada Orang' : 'Tidak Ada Orang'}
+          </strong>
+        </span>
+        {confidence && (
+          <span>
+            Confidence ML:{' '}
+            <strong className="text-primary-700 dark:text-primary-300">
+              {confidence}
+            </strong>
+          </span>
+        )}
+      </div>
 
-      {/* Grid of Line Cards */}
+      {/* Grid of 5 ML Feature Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {metrics.map((m, idx) => (
           <MetricCard

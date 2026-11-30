@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Eye, EyeOff, Layers, Wifi, WifiOff } from 'lucide-react'
+import { Cpu, Eye, EyeOff, Layers, WifiOff } from 'lucide-react'
 import { cn } from '#/lib/utils'
 import { StatusLevel } from './status-level'
 import type { StatusLevelType } from './status-level'
@@ -640,31 +640,21 @@ export const DENAH_KOSONG_AREAS: KosongAreaData[] = [
 
 const statusStyles: Record<
   StatusLevelType,
-  { bg: string; border: string; text: string; badge: string }
+  { bg: string; border: string; text: string; badge: string; label: string }
 > = {
-  crowded: {
-    bg: 'bg-destructive-50/25 hover:bg-destructive-50/35',
-    border: 'border-destructive-50',
-    text: 'text-destructive-70 dark:text-destructive-40',
-    badge: 'bg-destructive-60 text-white',
+  occupied: {
+    bg: 'bg-primary-500/15 hover:bg-primary-500/25 dark:bg-primary-500/20',
+    border: 'border-primary-600 dark:border-primary-400',
+    text: 'text-primary-900 dark:text-primary-100',
+    badge: 'bg-primary-600 text-white',
+    label: 'Ada Orang',
   },
-  high: {
-    bg: 'bg-warning-50/25 hover:bg-warning-50/35',
-    border: 'border-warning-50',
-    text: 'text-warning-80 dark:text-warning-30',
-    badge: 'bg-warning-50 text-white',
-  },
-  medium: {
-    bg: 'bg-yellow-400/25 hover:bg-yellow-400/35',
-    border: 'border-yellow-500',
-    text: 'text-yellow-900 dark:text-yellow-200',
-    badge: 'bg-yellow-500 text-neutral-n900',
-  },
-  low: {
-    bg: 'bg-success-50/25 hover:bg-success-50/35',
-    border: 'border-success-50',
-    text: 'text-success-80 dark:text-success-30',
+  empty: {
+    bg: 'bg-success-50/20 hover:bg-success-50/30 dark:bg-success-950/35',
+    border: 'border-success-50 dark:border-success-40',
+    text: 'text-success-80 dark:text-success-20',
     badge: 'bg-success-60 text-white',
+    label: 'Tidak Ada Orang',
   },
 }
 
@@ -717,13 +707,13 @@ export function Denah({
             </h3>
           </div>
           <p className="text-tiny-normal text-muted-foreground mt-0.5">
-            {activeApCount} Ruangan Terpasang AP (Deteksi Aktif) ·{' '}
-            {staticRoomCount} Ruangan Statis (Tanpa AP) ·{' '}
+            {activeApCount} Ruangan Terpasang Sensor (Deteksi Okupansi) ·{' '}
+            {staticRoomCount} Ruangan Statis (Tanpa Sensor) ·{' '}
             {DENAH_KOSONG_AREAS.length} Area Terbuka / Void.
           </p>
         </div>
 
-        {/* Controls & Level Badges Legend */}
+        {/* Controls & Binary Occupancy Legend */}
         <div className="flex flex-wrap items-center gap-3">
           {/* Toggle Ruang Kosong */}
           <button
@@ -741,18 +731,16 @@ export function Denah({
             ) : (
               <EyeOff className="w-3.5 h-3.5" />
             )}
-            <span>Area Kosong ({DENAH_KOSONG_AREAS.length})</span>
+            <span>Area Void ({DENAH_KOSONG_AREAS.length})</span>
           </button>
 
-          {/* Level Badges Legend */}
+          {/* Binary Occupancy Badges Legend */}
           <div className="flex flex-wrap items-center gap-1.5 pl-2 border-l border-border">
-            <StatusLevel status="crowded" size="sm" showDot />
-            <StatusLevel status="high" size="sm" showDot />
-            <StatusLevel status="medium" size="sm" showDot />
-            <StatusLevel status="low" size="sm" showDot />
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium bg-neutral-n40 dark:bg-neutral-n700 text-neutral-n600 dark:text-neutral-n300 border border-neutral-n50 dark:border-neutral-n600">
+            <StatusLevel status="occupied" size="sm" showDot />
+            <StatusLevel status="empty" size="sm" showDot />
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-neutral-n40 dark:bg-neutral-n700 text-neutral-n600 dark:text-neutral-n300 border border-neutral-n50 dark:border-neutral-n600">
               <WifiOff className="w-3 h-3 text-neutral-n100 dark:text-neutral-n400" />
-              <span>Tanpa AP (Statis)</span>
+              <span>Tanpa Sensor (Statis)</span>
             </span>
           </div>
         </div>
@@ -781,17 +769,18 @@ export function Denah({
                     <StatusLevel
                       status={roomStatuses[selectedRoomObj.id]!}
                       size="sm"
+                      showDot
                     />
                   )}
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary-50 text-primary-700 dark:bg-primary-950 dark:text-primary-300 border border-primary-200 dark:border-primary-800">
-                    <Wifi className="w-3 h-3" />
-                    AP Terpasang
+                    <Cpu className="w-3 h-3" />
+                    Sensor Terpasang
                   </span>
                 </>
               ) : (
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-neutral-n40 text-neutral-n600 dark:bg-neutral-n700 dark:text-neutral-n300 border border-neutral-n50 dark:border-neutral-n600">
                   <WifiOff className="w-3 h-3 text-neutral-n100 dark:text-neutral-n400" />
-                  Tanpa Access Point · Statis
+                  Tanpa Sensor · Statis
                 </span>
               )
             ) : (
@@ -805,8 +794,8 @@ export function Denah({
             {selectedRoomObj ? (
               !selectedHasAp ? (
                 <span>
-                  Kepadatan tidak terpantau (ruangan tidak memiliki Access
-                  Point)
+                  Okupansi tidak terpantau (ruangan tidak memiliki perangkat
+                  sensor)
                 </span>
               ) : null
             ) : (
@@ -886,8 +875,8 @@ export function Denah({
                 onClick={() => onSelectRoom?.(room.id)}
                 title={
                   hasAp
-                    ? `${room.name} · AP Terpasang (${status.toUpperCase()})`
-                    : `${room.name} · Ruangan Statis (Tanpa Access Point)`
+                    ? `${room.name} · Sensor Terpasang (${style?.label})`
+                    : `${room.name} · Ruangan Statis (Tanpa Sensor)`
                 }
                 style={{
                   left: leftPct,
@@ -912,22 +901,22 @@ export function Denah({
                   {room.name}
                 </span>
 
-                {/* Status pill on monitored rooms */}
-                {hasAp && (
+                {/* Binary occupancy pill on monitored rooms */}
+                {hasAp && style && (
                   <span
                     className={cn(
-                      'inline-block text-[9px] font-bold px-1.5 py-0.5 rounded-xs uppercase tracking-tight mt-1',
-                      style?.badge,
+                      'inline-block max-w-full text-[8px] md:text-[9px] font-bold px-1.5 py-0.5 rounded-xs tracking-tight mt-1 leading-tight',
+                      style.badge,
                     )}
                   >
-                    {status}
+                    {style.label}
                   </span>
                 )}
 
-                {/* Small indicator for static rooms without AP */}
+                {/* Small indicator for static rooms without sensor */}
                 {!hasAp && (
                   <span className="inline-block text-[8px] text-neutral-n400 dark:text-neutral-n400 tracking-tighter mt-0.5">
-                    No AP
+                    No Sensor
                   </span>
                 )}
               </button>

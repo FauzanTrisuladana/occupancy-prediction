@@ -153,8 +153,8 @@ function ApManagementPage() {
     <>
       {/* Header */}
       <DashboardHeader
-        title="AP Management"
-        subtitle="Kelola daftar Access Point (AP) yang dipantau"
+        title="Manajemen Sensor"
+        subtitle="Kelola daftar perangkat sensor ruangan yang dipantau"
         actions={
           <Button
             type="button"
@@ -162,7 +162,7 @@ function ApManagementPage() {
             className="h-[38px] px-[18px] py-[10px] rounded-[10px] bg-[#0B4088] hover:bg-[#083066] text-white font-bold text-sm shadow-xs transition-all active:scale-95 cursor-pointer inline-flex items-center gap-2"
           >
             <Plus className="size-4 stroke-[2.5]" />
-            <span>New AP</span>
+            <span>Tambah Sensor</span>
           </Button>
         }
       />

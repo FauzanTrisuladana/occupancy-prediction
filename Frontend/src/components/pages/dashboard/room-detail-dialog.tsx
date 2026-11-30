@@ -4,10 +4,10 @@ import { useServerFn } from '@tanstack/react-start'
 import {
   AlertCircle,
   Building2,
+  Cpu,
   Info,
   MapPin,
   RefreshCw,
-  Wifi,
   WifiOff,
 } from 'lucide-react'
 import {
@@ -25,13 +25,10 @@ import { cn } from '#/lib/utils'
 import {
   extractApiTime,
   formatApiDateTime,
-  normalizeOccupancyLevel,
+  normalizeOccupancyStatus,
   resolveRoomDisplayLocation,
-} from '#/services/alertService'
-import {
-  classifyOccupancyByClients,
-  getRoomLiveDetail,
-} from '#/services/dashboardService'
+} from '#/services/roomUtils'
+import { getRoomLiveDetail } from '#/services/dashboardService'
 import type { DashboardOverviewResponse } from '#/services/dashboardService'
 import { getHistoryChart } from '#/services/historyService'
 
@@ -40,23 +37,6 @@ export interface RoomDetailDialogProps {
   isOpen: boolean
   onClose: () => void
   registeredApRoomIds?: Array<string>
-}
-
-function splitFormattedRate(
-  formatted: string,
-  fallbackRawKbs: number,
-): { value: string; unit: string } {
-  const parts = formatted.trim().split(/\s+/)
-  if (parts.length >= 2) {
-    return {
-      value: parts[0],
-      unit: parts.slice(1).join(' '),
-    }
-  }
-  return {
-    value: String(fallbackRawKbs),
-    unit: 'KB/s',
-  }
 }
 
 function buildFlatTrend(val: number, time?: string): Array<TrendPoint> {
@@ -96,7 +76,7 @@ export function RoomDetailDialog({
         data: {
           params: {
             room_id: roomId ?? undefined,
-            limit: 8,
+            limit: 12,
           },
         },
       }),
@@ -108,19 +88,6 @@ export function RoomDetailDialog({
 
   const liveResult = roomLiveQuery.data
   const liveData = liveResult?.success ? liveResult.data : null
-
-  const effectiveCount = liveData
-    ? Math.max(
-        Number(liveData.metrics.active_clients || 0),
-        Number(liveData.estimated_count || 0),
-      )
-    : 0
-
-  const effectiveLevel = liveData
-    ? effectiveCount > 0 || liveData.poll_ok === true
-      ? classifyOccupancyByClients(effectiveCount)
-      : liveData.level
-    : 'UNKNOWN'
 
   useEffect(() => {
     if (!liveData || !roomId) return
@@ -134,15 +101,23 @@ export function RoomDetailDialog({
         const nextRooms = prev.data.rooms.map((room) => {
           if (room.room_id.trim().toUpperCase() !== targetKey) return room
           if (
-            room.level === effectiveLevel &&
-            room.estimated_count === effectiveCount
+            room.level === liveData.level &&
+            room.occupancy === liveData.occupancy &&
+            room.last_sync === liveData.last_sync
           ) {
             return room
           }
           return {
             ...room,
-            level: effectiveLevel,
-            estimated_count: effectiveCount,
+            occupancy: liveData.occupancy,
+            level: liveData.level,
+            status_label: liveData.status_label,
+            confidence: liveData.confidence ?? room.confidence,
+            temperature: liveData.metrics.temperature,
+            humidity: liveData.metrics.humidity,
+            light: liveData.metrics.light,
+            co2: liveData.metrics.co2,
+            humidity_ratio: liveData.metrics.humidity_ratio,
             last_sync: liveData.last_sync ?? room.last_sync,
           }
         })
@@ -160,78 +135,38 @@ export function RoomDetailDialog({
         }
       },
     )
-  }, [liveData, roomId, effectiveLevel, effectiveCount, queryClient])
+  }, [liveData, roomId, queryClient])
 
   const metrics = useMemo<Array<MetricItem>>(() => {
     if (!liveData) return []
 
-    const rxFormatted =
-      liveData.metrics.rx_rate_formatted || liveData.metrics.rx_rate || '0 KB/s'
-    const rxRawKbs = liveData.metrics.rx_rate_kbs
-    const txFormatted =
-      liveData.metrics.tx_rate_formatted || liveData.metrics.tx_rate || '0 KB/s'
-    const txRawKbs = liveData.metrics.tx_rate_kbs
-
-    const rx = splitFormattedRate(rxFormatted, rxRawKbs)
-    const tx = splitFormattedRate(txFormatted, txRawKbs)
     const syncDateTime = formatApiDateTime(liveData.last_sync)
     const syncTime = extractApiTime(liveData.last_sync)
 
     const historyRecords = [...(roomHistoryQuery.data?.data ?? [])].sort(
       (a, b) => a.ts.localeCompare(b.ts),
     )
-    const isRxMb = rx.unit.toUpperCase() === 'MB/S'
-    const isTxMb = tx.unit.toUpperCase() === 'MB/S'
 
-    const rxHistoryPoints: Array<TrendPoint> = historyRecords.map((item) => {
-      const raw = Number(item.rx_rate_kbs ?? item.rx_rate ?? 0)
-      const scaled = isRxMb
-        ? Number((raw / 1024).toFixed(2))
-        : Number(raw.toFixed(2))
-      return {
-        time: extractApiTime(item.ts),
-        value: Number.isFinite(scaled) ? scaled : 0,
-      }
-    })
-
-    const txHistoryPoints: Array<TrendPoint> = historyRecords.map((item) => {
-      const raw = Number(item.tx_rate_kbs ?? item.tx_rate ?? 0)
-      const scaled = isTxMb
-        ? Number((raw / 1024).toFixed(2))
-        : Number(raw.toFixed(2))
-      return {
-        time: extractApiTime(item.ts),
-        value: Number.isFinite(scaled) ? scaled : 0,
-      }
-    })
-
-    const ppsHistoryPoints: Array<TrendPoint> = historyRecords.map((item) => {
-      const raw = Number(item.packets_per_sec ?? 0)
-      return {
-        time: extractApiTime(item.ts),
-        value: Number.isFinite(raw) ? raw : 0,
-      }
-    })
-
-    const retriesHistoryPoints: Array<TrendPoint> = historyRecords.map(
-      (item) => {
-        const raw = Number(item.tx_retries ?? 0)
-        return {
-          time: extractApiTime(item.ts),
-          value: Number.isFinite(raw) ? raw : 0,
-        }
-      },
-    )
-
-    const clientsHistoryPoints: Array<TrendPoint> = historyRecords
-      .filter((item) => (item.active_clients ?? item.n_clients) !== null)
-      .map((item) => {
-        const raw = Number(item.active_clients ?? item.n_clients)
-        return {
-          time: extractApiTime(item.ts),
-          value: Number.isFinite(raw) ? raw : 0,
-        }
-      })
+    const tempPoints: Array<TrendPoint> = historyRecords.map((item) => ({
+      time: extractApiTime(item.ts),
+      value: Number(item.temperature),
+    }))
+    const humPoints: Array<TrendPoint> = historyRecords.map((item) => ({
+      time: extractApiTime(item.ts),
+      value: Number(item.humidity),
+    }))
+    const lightPoints: Array<TrendPoint> = historyRecords.map((item) => ({
+      time: extractApiTime(item.ts),
+      value: Number(item.light),
+    }))
+    const co2Points: Array<TrendPoint> = historyRecords.map((item) => ({
+      time: extractApiTime(item.ts),
+      value: Number(item.co2),
+    }))
+    const hrPoints: Array<TrendPoint> = historyRecords.map((item) => ({
+      time: extractApiTime(item.ts),
+      value: Number(item.humidity_ratio),
+    }))
 
     const lastHistoryRecord = historyRecords.at(-1)
     const lastHistoryTs = lastHistoryRecord
@@ -242,88 +177,63 @@ export function RoomDetailDialog({
     )
 
     if (hasNewerLiveSync) {
-      rxHistoryPoints.push({
-        time: syncTime,
-        value: Number(rx.value) || 0,
-      })
-      txHistoryPoints.push({
-        time: syncTime,
-        value: Number(tx.value) || 0,
-      })
-      ppsHistoryPoints.push({
-        time: syncTime,
-        value: liveData.metrics.packets_per_sec,
-      })
-      retriesHistoryPoints.push({
-        time: syncTime,
-        value: liveData.metrics.tx_retries,
-      })
-      clientsHistoryPoints.push({
-        time: syncTime,
-        value: liveData.metrics.active_clients,
-      })
+      tempPoints.push({ time: syncTime, value: liveData.metrics.temperature })
+      humPoints.push({ time: syncTime, value: liveData.metrics.humidity })
+      lightPoints.push({ time: syncTime, value: liveData.metrics.light })
+      co2Points.push({ time: syncTime, value: liveData.metrics.co2 })
+      hrPoints.push({ time: syncTime, value: liveData.metrics.humidity_ratio })
     }
-
-    const rxTrend: Array<TrendPoint> =
-      rxHistoryPoints.length >= 2
-        ? rxHistoryPoints
-        : buildFlatTrend(Number(rx.value) || 0, syncTime)
-
-    const txTrend: Array<TrendPoint> =
-      txHistoryPoints.length >= 2
-        ? txHistoryPoints
-        : buildFlatTrend(Number(tx.value) || 0, syncTime)
-
-    const ppsTrend: Array<TrendPoint> =
-      ppsHistoryPoints.length >= 2
-        ? ppsHistoryPoints
-        : buildFlatTrend(liveData.metrics.packets_per_sec, syncTime)
-
-    const retriesTrend: Array<TrendPoint> =
-      retriesHistoryPoints.length >= 2
-        ? retriesHistoryPoints
-        : buildFlatTrend(liveData.metrics.tx_retries, syncTime)
-
-    const clientsTrend: Array<TrendPoint> =
-      clientsHistoryPoints.length >= 2
-        ? clientsHistoryPoints
-        : buildFlatTrend(liveData.metrics.active_clients, syncTime)
 
     return [
       {
-        label: 'RX Rate',
-        value: rx.value,
-        unit: rx.unit,
-        color: 'blue',
-        trend: rxTrend,
-      },
-      {
-        label: 'TX Rate',
-        value: tx.value,
-        unit: tx.unit,
-        color: 'teal',
-        trend: txTrend,
-      },
-      {
-        label: 'Packets/sec',
-        value: liveData.metrics.packets_per_sec.toLocaleString('en-US'),
-        unit: 'pps',
-        color: 'purple',
-        trend: ppsTrend,
-      },
-      {
-        label: 'Active Clients',
-        value: liveData.metrics.active_clients.toLocaleString('en-US'),
-        unit: 'klien',
-        color: 'rose',
-        trend: clientsTrend,
-      },
-      {
-        label: 'TX Retries',
-        value: (liveData.metrics.tx_retries || 0).toLocaleString('en-US'),
-        unit: 'retry',
+        label: 'Temperature',
+        value: liveData.metrics.temperature.toFixed(2),
+        unit: '°C',
         color: 'orange',
-        trend: retriesTrend,
+        trend:
+          tempPoints.length >= 2
+            ? tempPoints
+            : buildFlatTrend(liveData.metrics.temperature, syncTime),
+      },
+      {
+        label: 'Humidity',
+        value: liveData.metrics.humidity.toFixed(2),
+        unit: '%',
+        color: 'blue',
+        trend:
+          humPoints.length >= 2
+            ? humPoints
+            : buildFlatTrend(liveData.metrics.humidity, syncTime),
+      },
+      {
+        label: 'Light',
+        value: liveData.metrics.light.toFixed(1),
+        unit: 'Lux',
+        color: 'teal',
+        trend:
+          lightPoints.length >= 2
+            ? lightPoints
+            : buildFlatTrend(liveData.metrics.light, syncTime),
+      },
+      {
+        label: 'CO2',
+        value: liveData.metrics.co2.toFixed(1),
+        unit: 'ppm',
+        color: 'rose',
+        trend:
+          co2Points.length >= 2
+            ? co2Points
+            : buildFlatTrend(liveData.metrics.co2, syncTime),
+      },
+      {
+        label: 'Humidity Ratio',
+        value: liveData.metrics.humidity_ratio.toFixed(5),
+        unit: 'kg/kg',
+        color: 'purple',
+        trend:
+          hrPoints.length >= 2
+            ? hrPoints
+            : buildFlatTrend(liveData.metrics.humidity_ratio, syncTime),
       },
     ]
   }, [liveData, roomHistoryQuery.data])
@@ -346,7 +256,7 @@ export function RoomDetailDialog({
             <span>Ruangan {roomId}</span>
             {liveData?.ap_id && (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-50 dark:bg-primary-950/50 border border-primary-200 dark:border-primary-800 text-xs font-semibold text-primary-700 dark:text-primary-300">
-                <Wifi className="size-3" />
+                <Cpu className="size-3" />
                 <span>{liveData.ap_id}</span>
               </span>
             )}
@@ -397,7 +307,6 @@ export function RoomDetailDialog({
 
         <div className="pt-2">
           {canFetchLive && roomLiveQuery.isLoading ? (
-            /* Loading State */
             <div className="space-y-4 py-1">
               <div className="flex items-center justify-between">
                 <Skeleton className="h-7 w-36" />
@@ -405,20 +314,19 @@ export function RoomDetailDialog({
               </div>
               <Skeleton className="h-8 w-64 rounded-lg" />
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {[1, 2, 3, 4, 5, 6].map((idx) => (
+                {[1, 2, 3, 4, 5].map((idx) => (
                   <Skeleton key={idx} className="h-32 w-full rounded-lg" />
                 ))}
               </div>
             </div>
           ) : canFetchLive && roomLiveQuery.isError ? (
-            /* Error State */
             <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
               <div className="size-10 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center">
                 <AlertCircle className="size-5" />
               </div>
               <div className="space-y-1">
                 <p className="text-sm font-bold text-neutral-n900 dark:text-neutral-n100">
-                  Gagal memuat metrik ruangan {roomId}
+                  Gagal memuat metrik sensor ruangan {roomId}
                 </p>
                 <p className="text-xs text-muted-foreground max-w-md">
                   {roomLiveQuery.error instanceof Error
@@ -436,14 +344,15 @@ export function RoomDetailDialog({
               </button>
             </div>
           ) : liveData ? (
-            /* Live Metrics Grid */
             <MetricsGrid
               roomName={liveData.room_id}
-              statusLevel={normalizeOccupancyLevel(effectiveLevel)}
+              statusLevel={normalizeOccupancyStatus(liveData.occupancy)}
               confidence={
-                liveData.accuracy_percent !== undefined
-                  ? `${liveData.accuracy_percent}%`
-                  : undefined
+                liveData.confidence !== undefined
+                  ? `${liveData.confidence}%`
+                  : liveData.accuracy_percent !== undefined
+                    ? `${liveData.accuracy_percent}%`
+                    : undefined
               }
               updatedAt={
                 liveData.last_sync
@@ -454,7 +363,6 @@ export function RoomDetailDialog({
               className="max-w-none shadow-none border-0 p-0 bg-transparent"
             />
           ) : (
-            /* Unmonitored Room Notice */
             <div className="space-y-4 py-2">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-xl bg-neutral-n30 dark:bg-neutral-n700 flex items-center justify-center text-neutral-n500 shrink-0">
@@ -465,7 +373,7 @@ export function RoomDetailDialog({
                     {roomId}
                   </h4>
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-neutral-n30 dark:bg-neutral-n700 text-tiny-semibold text-neutral-n600 dark:text-neutral-n300 mt-0.5">
-                    Ruangan Tanpa Access Point
+                    Ruangan Tanpa Perangkat Sensor
                   </span>
                 </div>
               </div>
@@ -478,7 +386,7 @@ export function RoomDetailDialog({
                 <p>
                   {liveResult?.notFound
                     ? liveResult.message
-                    : `Ruangan ${roomId} (${location.fullLabel}) saat ini belum terpasang perangkat Access Point (AP). Deteksi kepadatan keramaian secara real-time hanya tersedia pada ruangan yang telah dilengkapi sensor AP.`}
+                    : `Ruangan ${roomId} (${location.fullLabel}) saat ini belum terpasang perangkat sensor lingkungan. Prediksi okupansi biner secara real-time hanya tersedia pada ruangan yang dilengkapi sensor.`}
                 </p>
               </div>
             </div>

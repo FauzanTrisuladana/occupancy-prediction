@@ -1,0 +1,19 @@
+=== Daftar File Output Tee ===
+total 28K
+-rw-rw-r-- 1 fratsia fratsia  448 Nov 12 19:23 01-setup-structure.txt
+-rw-rw-r-- 1 fratsia fratsia  461 Nov 12 19:23 01-verify-env.txt
+-rw-rw-r-- 1 fratsia fratsia  595 Nov 12 19:23 02-latihan-train-model.txt
+-rw-rw-r-- 1 fratsia fratsia  788 Nov 12 19:24 03-latihan-flask-test.txt
+-rw-rw-r-- 1 fratsia fratsia 1.6K Nov 12 19:24 04-tugas-train-eval.txt
+-rw-rw-r-- 1 fratsia fratsia 2.0K Nov 12 19:25 05-tugas-flask-test.txt
+-rw-rw-r-- 1 fratsia fratsia   31 Nov 12 19:26 06-final-verify.txt
+=== Riwayat Commit ===
+7a0ee73 feat(tugas-flask): bangun dashboard flask dan uji prediksi occupancy detection
+dd1d503 feat(tugas-model): evaluasi 5 model klasifikasi dan serialisasi pipeline occupancy
+11e2d92 feat(latihan-flask): bangun dan uji aplikasi flask prediksi hepatitis c
+e904114 feat(latihan-model): latih dan serialisasi model decision tree hcv
+b953ad5 chore(setup): bersihkan starter tidak terpakai dan siapkan folder latihan serta tugas
+ef70e55 first commit
+=== Status Working Tree ===
+ M docs/perintah.sh
+?? docs/output/06-final-verify.txt

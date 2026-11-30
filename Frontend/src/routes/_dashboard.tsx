@@ -11,8 +11,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Header } from '#/components/ui/header'
 import { Sidebar, defaultNavItems } from '#/components/ui/sidebar'
-import { useReverb } from '#/hooks/useReverb'
-import { extractApiTime } from '#/services/alertService'
+import { extractApiTime } from '#/services/roomUtils'
 import type { AuthUser } from '#/services/authService'
 import {
   clearClientAuthSession,
@@ -94,25 +93,11 @@ function DashboardLayout() {
   const userName = currentUser?.name ?? 'Pengguna'
   const userEmail = currentUser?.email ?? '-'
 
-  const reverb = useReverb()
-  const connectionState =
-    reverb.connectionState === 'connected'
-      ? 'connected'
-      : syncQuery.isError
-        ? 'disconnected'
-        : 'synced'
-
-  const connectionLabel =
-    reverb.connectionState === 'connected'
-      ? 'Live (Reverb)'
-      : reverb.connectionState === 'connecting'
-        ? 'Menghubungkan...'
-        : syncQuery.isError
-          ? 'Terputus'
-          : 'Polling'
-
-  const lastSyncTime =
-    reverb.lastSyncTime || extractApiTime(syncQuery.data?.last_sync) || '-'
+  const connectionState = syncQuery.isError ? 'disconnected' : 'synced'
+  const lastSyncTime = extractApiTime(syncQuery.data?.last_sync) || '-'
+  const connectionLabel = syncQuery.isError
+    ? 'Terputus'
+    : `Last sync: ${lastSyncTime}`
 
   return (
     <div className="flex h-screen h-dvh w-screen overflow-hidden bg-neutral-n20/60 dark:bg-neutral-n900 font-sans antialiased text-neutral-n900">

@@ -14,10 +14,10 @@ import { Route as DashboardRouteImport } from './routes/_dashboard'
 import { Route as DesainRouteImport } from './routes/desain'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
-import { Route as DashboardAlertRouteImport } from './routes/_dashboard/alert'
 import { Route as DashboardApRouteImport } from './routes/_dashboard/ap'
 import { Route as DashboardDashboardRouteImport } from './routes/_dashboard/dashboard'
 import { Route as DashboardGrafikRouteImport } from './routes/_dashboard/grafik'
+import { Route as DashboardModelRouteImport } from './routes/_dashboard/model'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -43,11 +43,6 @@ const RegisterRoute = RegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DashboardAlertRoute = DashboardAlertRouteImport.update({
-  id: '/alert',
-  path: '/alert',
-  getParentRoute: () => DashboardRoute,
-} as any)
 const DashboardApRoute = DashboardApRouteImport.update({
   id: '/ap',
   path: '/ap',
@@ -63,26 +58,31 @@ const DashboardGrafikRoute = DashboardGrafikRouteImport.update({
   path: '/grafik',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardModelRoute = DashboardModelRouteImport.update({
+  id: '/model',
+  path: '/model',
+  getParentRoute: () => DashboardRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/desain': typeof DesainRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
-  '/alert': typeof DashboardAlertRoute
   '/ap': typeof DashboardApRoute
   '/dashboard': typeof DashboardDashboardRoute
   '/grafik': typeof DashboardGrafikRoute
+  '/model': typeof DashboardModelRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/desain': typeof DesainRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
-  '/alert': typeof DashboardAlertRoute
   '/ap': typeof DashboardApRoute
   '/dashboard': typeof DashboardDashboardRoute
   '/grafik': typeof DashboardGrafikRoute
+  '/model': typeof DashboardModelRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -91,10 +91,10 @@ export interface FileRoutesById {
   '/desain': typeof DesainRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
-  '/_dashboard/alert': typeof DashboardAlertRoute
   '/_dashboard/ap': typeof DashboardApRoute
   '/_dashboard/dashboard': typeof DashboardDashboardRoute
   '/_dashboard/grafik': typeof DashboardGrafikRoute
+  '/_dashboard/model': typeof DashboardModelRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -103,20 +103,20 @@ export interface FileRouteTypes {
     | '/desain'
     | '/login'
     | '/register'
-    | '/alert'
     | '/ap'
     | '/dashboard'
     | '/grafik'
+    | '/model'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/desain'
     | '/login'
     | '/register'
-    | '/alert'
     | '/ap'
     | '/dashboard'
     | '/grafik'
+    | '/model'
   id:
     | '__root__'
     | '/'
@@ -124,10 +124,10 @@ export interface FileRouteTypes {
     | '/desain'
     | '/login'
     | '/register'
-    | '/_dashboard/alert'
     | '/_dashboard/ap'
     | '/_dashboard/dashboard'
     | '/_dashboard/grafik'
+    | '/_dashboard/model'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -175,13 +175,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_dashboard/alert': {
-      id: '/_dashboard/alert'
-      path: '/alert'
-      fullPath: '/alert'
-      preLoaderRoute: typeof DashboardAlertRouteImport
-      parentRoute: typeof DashboardRoute
-    }
     '/_dashboard/ap': {
       id: '/_dashboard/ap'
       path: '/ap'
@@ -203,21 +196,28 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardGrafikRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/_dashboard/model': {
+      id: '/_dashboard/model'
+      path: '/model'
+      fullPath: '/model'
+      preLoaderRoute: typeof DashboardModelRouteImport
+      parentRoute: typeof DashboardRoute
+    }
   }
 }
 
 interface DashboardRouteChildren {
-  DashboardAlertRoute: typeof DashboardAlertRoute
   DashboardApRoute: typeof DashboardApRoute
   DashboardDashboardRoute: typeof DashboardDashboardRoute
   DashboardGrafikRoute: typeof DashboardGrafikRoute
+  DashboardModelRoute: typeof DashboardModelRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
-  DashboardAlertRoute: DashboardAlertRoute,
   DashboardApRoute: DashboardApRoute,
   DashboardDashboardRoute: DashboardDashboardRoute,
   DashboardGrafikRoute: DashboardGrafikRoute,
+  DashboardModelRoute: DashboardModelRoute,
 }
 
 const DashboardRouteWithChildren = DashboardRoute._addFileChildren(

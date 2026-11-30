@@ -19,7 +19,7 @@ export function LoginMobileHeader({ className }: LoginMobileHeaderProps) {
       />
       <div>
         <h2 className="text-sm font-bold text-white leading-tight">
-          Aplikasi Pendeteksi Keramaian
+          Sistem Prediksi Okupansi Ruangan
         </h2>
         <p className="text-xs text-neutral-n30/80">DTEDI SV UGM</p>
       </div>

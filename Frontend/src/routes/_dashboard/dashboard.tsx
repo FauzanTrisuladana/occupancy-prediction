@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useServerFn } from '@tanstack/react-start'
+import { CheckCircle2, Users } from 'lucide-react'
 import { DashboardHeader, DashboardHeaderActions } from '#/components/ui'
 import { DENAH_ROOMS, Denah } from '#/components/ui/denah'
 import type { StatusLevelType } from '#/components/ui/status-level'
-import { DashboardAlert, RoomDetailDialog } from '#/components/pages/dashboard'
-import { normalizeOccupancyLevel } from '#/services/alertService'
+import { RoomDetailDialog } from '#/components/pages/dashboard'
+import { normalizeOccupancyStatus } from '#/services/roomUtils'
 import { getDashboardOverview } from '#/services/dashboardService'
 
 export const Route = createFileRoute('/_dashboard/dashboard')({
@@ -16,11 +17,9 @@ export const Route = createFileRoute('/_dashboard/dashboard')({
 function DashboardPage() {
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [isAlertOpen, setIsAlertOpen] = useState(true)
 
   const getDashboardOverviewFn = useServerFn(getDashboardOverview)
 
-  // Fetch Overview (runs after page opens)
   const overviewQuery = useQuery({
     queryKey: ['dashboard-overview'],
     queryFn: () => getDashboardOverviewFn(),
@@ -37,7 +36,7 @@ function DashboardPage() {
   const roomStatuses = useMemo(() => {
     const statuses: Record<string, StatusLevelType | undefined> = {}
     overviewRooms.forEach((room) => {
-      statuses[room.room_id] = normalizeOccupancyLevel(room.level)
+      statuses[room.room_id] = normalizeOccupancyStatus(room.occupancy)
     })
     return statuses
   }, [overviewRooms])
@@ -46,32 +45,15 @@ function DashboardPage() {
     return overviewRooms.map((room) => room.room_id)
   }, [overviewRooms])
 
-  const crowdedRooms = useMemo(() => {
-    const crowdedSet = new Set<string>()
-    const activeAlerts = overviewQuery.data?.data.active_alerts ?? []
+  const occupiedCount = useMemo(
+    () =>
+      overviewRooms.filter(
+        (room) => normalizeOccupancyStatus(room.occupancy) === 'occupied',
+      ).length,
+    [overviewRooms],
+  )
 
-    activeAlerts.forEach((alert) => {
-      if (alert.level.toUpperCase() === 'CROWDED') {
-        crowdedSet.add(alert.room_id ?? alert.ap_id)
-      }
-    })
-
-    overviewRooms.forEach((room) => {
-      if (room.level.toUpperCase() === 'CROWDED') {
-        crowdedSet.add(room.room_id)
-      }
-    })
-
-    return Array.from(crowdedSet)
-  }, [overviewQuery.data, overviewRooms])
-
-  const crowdedSignature = crowdedRooms.join(',')
-
-  useEffect(() => {
-    if (crowdedSignature.length > 0) {
-      setIsAlertOpen(true)
-    }
-  }, [crowdedSignature])
+  const emptyCount = overviewRooms.length - occupiedCount
 
   const handleSelectRoom = (roomId: string) => {
     setSelectedRoomId(roomId)
@@ -85,17 +67,9 @@ function DashboardPage() {
 
   return (
     <>
-      {/* Alert Banner */}
-      <DashboardAlert
-        isOpen={isAlertOpen}
-        crowdedRooms={crowdedRooms}
-        onDismiss={() => setIsAlertOpen(false)}
-      />
-
-      {/* Header */}
       <DashboardHeader
         title="Dashboard"
-        subtitle="Lihat keadaan seluruh ruangan"
+        subtitle="Lihat status okupansi biner seluruh ruangan secara real-time"
         actions={
           <DashboardHeaderActions
             showCountdown={true}
@@ -106,6 +80,51 @@ function DashboardPage() {
           />
         }
       />
+
+      {/* Binary Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bg-white dark:bg-neutral-n800 border border-neutral-n40 dark:border-neutral-n700 rounded-xl px-4 py-3 flex items-center justify-between shadow-2xs">
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground">
+              Total Ruangan Terpantau
+            </p>
+            <p className="text-2xl font-bold text-neutral-n900 dark:text-neutral-n10 mt-0.5">
+              {overviewRooms.length}
+            </p>
+          </div>
+          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-neutral-n20 dark:bg-neutral-n700 text-neutral-n700 dark:text-neutral-n200">
+            Sensor Aktif
+          </span>
+        </div>
+
+        <div className="bg-white dark:bg-neutral-n800 border border-primary-200 dark:border-primary-800 rounded-xl px-4 py-3 flex items-center justify-between shadow-2xs">
+          <div>
+            <p className="text-xs font-semibold text-primary-700 dark:text-primary-300">
+              Ada Orang (Occupied)
+            </p>
+            <p className="text-2xl font-bold text-primary-700 dark:text-primary-300 mt-0.5">
+              {occupiedCount}
+            </p>
+          </div>
+          <div className="size-9 rounded-full bg-primary-50 dark:bg-primary-950/60 text-primary-600 flex items-center justify-center">
+            <Users className="size-4" />
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-neutral-n800 border border-success-20 dark:border-success-80 rounded-xl px-4 py-3 flex items-center justify-between shadow-2xs">
+          <div>
+            <p className="text-xs font-semibold text-success-70 dark:text-success-30">
+              Tidak Ada Orang (Kosong)
+            </p>
+            <p className="text-2xl font-bold text-success-70 dark:text-success-30 mt-0.5">
+              {emptyCount}
+            </p>
+          </div>
+          <div className="size-9 rounded-full bg-success-5 dark:bg-success-950/50 text-success-60 flex items-center justify-center">
+            <CheckCircle2 className="size-4" />
+          </div>
+        </div>
+      </div>
 
       {/* Denah */}
       <Denah

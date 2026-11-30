@@ -129,21 +129,21 @@ export function ApEditDialog({
         <DialogForm onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle className="text-2xl font-bold">
-              Edit Access Point
+              Edit Sensor Ruangan
             </DialogTitle>
             <DialogDescription>
-              Silakan ubah data Access Point
+              Silakan ubah data node sensor ruangan
             </DialogDescription>
           </DialogHeader>
 
           <DialogBody className="grid gap-4 py-4">
-            {/* AP ID (Readonly) */}
+            {/* Sensor ID (Readonly) */}
             <div className="grid gap-2">
               <Label
                 htmlFor="edit-ap-id"
                 className="text-slate-600 font-medium"
               >
-                AP ID*
+                Sensor ID*
               </Label>
               <Input
                 id="edit-ap-id"
@@ -152,7 +152,7 @@ export function ApEditDialog({
                 className="h-12 bg-slate-100 dark:bg-neutral-800 text-slate-500 cursor-not-allowed"
               />
               <p className="text-xs text-muted-foreground">
-                AP ID tidak dapat diubah
+                Sensor ID tidak dapat diubah
               </p>
             </div>
 
@@ -185,13 +185,13 @@ export function ApEditDialog({
               ) : null}
             </div>
 
-            {/* SNMP Community */}
+            {/* Tipe Sensor */}
             <div className="grid gap-2">
               <Label
                 htmlFor="edit-snmp-community"
                 className="text-slate-600 font-medium"
               >
-                SNMP Community*
+                Tipe Sensor*
               </Label>
               <Input
                 id="edit-snmp-community"
@@ -205,7 +205,7 @@ export function ApEditDialog({
                     }))
                   }
                 }}
-                placeholder="Masukkan SNMP community"
+                placeholder="Masukkan tipe sensor"
                 className="h-12"
                 disabled={isLoading}
               />

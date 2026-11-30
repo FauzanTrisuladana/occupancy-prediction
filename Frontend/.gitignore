@@ -1,13 +1,32 @@
-node_modules
-.DS_Store
-dist
-dist-ssr
-*.local
-.env
-.nitro
-.tanstack
-.wrangler
-.output
-.vinxi
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build & Framework Caches
+dist/
+dist-ssr/
+.nitro/
+.tanstack/
+.wrangler/
+.output/
+.vinxi/
 __unconfig*
+*.tsbuildinfo
+
+# Environment & Secrets (konfigurasi dipusatkan di .env root proyek)
+.env
+.env.*
+*.local
+
+# Logs & Scratch
+*.log
+npm-debug.log*
+pnpm-debug.log*
 todos.json
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/settings.json

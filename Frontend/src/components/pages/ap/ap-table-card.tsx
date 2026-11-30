@@ -89,7 +89,7 @@ export function ApTableCard({
       },
       {
         accessorKey: 'ap_id',
-        header: 'AP ID',
+        header: 'Sensor ID',
         cell: ({ row }) => (
           <span className="text-xs font-semibold text-neutral-n800 dark:text-neutral-n200 whitespace-nowrap">
             {row.original.ap_id}
@@ -107,7 +107,7 @@ export function ApTableCard({
       },
       {
         accessorKey: 'snmp_community',
-        header: 'SNMP Community',
+        header: 'Tipe Sensor',
         cell: ({ row }) => (
           <span className="text-xs font-semibold text-neutral-n800 dark:text-neutral-n200 whitespace-nowrap">
             {row.original.snmp_community}

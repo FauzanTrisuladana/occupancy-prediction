@@ -1,7 +1,6 @@
 export * from './status-level'
 export * from './status-badge'
 export * from './connection-status'
-export * from './alert-banner'
 export * from './metric-card'
 export * from './metrics-grid'
 export * from './header'

@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cn } from '#/lib/utils'
 
-export type StatusLevelType = 'crowded' | 'high' | 'medium' | 'low'
+export type StatusLevelType = 'occupied' | 'empty'
 
 export interface StatusLevelProps extends React.HTMLAttributes<HTMLSpanElement> {
   status: StatusLevelType
@@ -13,31 +13,21 @@ const statusLevelVariants: Record<
   StatusLevelType,
   { bg: string; dot: string; label: string }
 > = {
-  crowded: {
-    bg: 'bg-destructive-5',
-    dot: 'bg-destructive-50',
-    label: 'Crowded',
+  occupied: {
+    bg: 'bg-primary-50 text-primary-800 border border-primary-200 dark:bg-primary-950/60 dark:text-primary-200 dark:border-primary-800',
+    dot: 'bg-primary-600',
+    label: 'Ada Orang',
   },
-  high: {
-    bg: 'bg-warning-5',
-    dot: 'bg-warning-50',
-    label: 'High',
-  },
-  medium: {
-    bg: 'bg-yellow-50',
-    dot: 'bg-yellow-500',
-    label: 'Medium',
-  },
-  low: {
-    bg: 'bg-success-5',
-    dot: 'bg-success-50',
-    label: 'Low',
+  empty: {
+    bg: 'bg-success-5 text-success-80 border border-success-20 dark:bg-success-950/50 dark:text-success-30 dark:border-success-80',
+    dot: 'bg-success-60',
+    label: 'Tidak Ada Orang',
   },
 }
 
 const sizeClasses = {
-  sm: 'px-[6.52px] py-[3.26px] text-[9.78px] leading-[13.04px] tracking-[-0.05px] font-semibold gap-[3.26px]',
-  md: 'px-[6.52px] py-[3.26px] text-[9.78px] leading-[13.04px] tracking-[-0.05px] font-semibold gap-[3.26px]',
+  sm: 'px-2 py-0.5 text-[10px] leading-[14px] tracking-tight font-semibold gap-1',
+  md: 'px-2.5 py-0.5 text-[11px] leading-[15px] tracking-tight font-semibold gap-1.5',
   lg: 'px-3 py-1 text-tiny-semibold gap-1.5',
 }
 
@@ -54,7 +44,7 @@ export function StatusLevel({
   return (
     <span
       className={cn(
-        'inline-flex items-center justify-center rounded-full font-sans text-neutral-n900 transition-colors select-none',
+        'inline-flex items-center justify-center rounded-full font-sans transition-colors select-none',
         variant.bg,
         sizeClasses[size],
         className,

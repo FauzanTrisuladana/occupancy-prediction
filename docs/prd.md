@@ -2,7 +2,7 @@
 
 **Versi Dokumen:** 1.0  
 **Tanggal:** 30 November 2026  
-**Target Sistem:** `occupancy-prediction/` (`Frontend`, `Backend`, `Simulator`, `MySQL`, `Docker Compose`)  
+**Target Sistem:** `occupancy-prediction/` (`Frontend`, `Backend`, `Simulator`, `MySQL`, `phpMyAdmin`, `Docker Compose`)  
 **Referensi ML & Dataset:** `deploy-flask/docs/latihan/UTS_PPD.ipynb` & `deploy-flask/docs/latihan/ocupancy_dataset.csv`  
 **Referensi Desain Figma:** `https://www.figma.com/design/X76e94VHUmpBj3t0W3PU6I/PLMD-Deteksi-Keramaian?node-id=13-72`
 
@@ -19,7 +19,7 @@ Proyek **`occupancy-prediction`** mentransformasi aplikasi pemantauan ruangan La
 2. **Menyesuaikan Rincian Metrik & Grafik Per Ruangan dengan Fitur ML**: Mengganti metrik jaringan (`RX Rate`, `TX Rate`, `Packets/sec`, `Active Clients`, `TX Retries`) dengan **5 fitur sensor lingkungan** dari `UTS_PPD.ipynb`: `Temperature`, `Humidity`, `Light`, `CO2`, dan `HumidityRatio`.
 3. **Menambahkan Halaman Informasi Model (`/model`)**: Mengadaptasi tata letak dari Figma (`node-id=13-72`) agar selaras dengan *design system* `occupancy-prediction/Frontend` (Tailwind CSS v4, token warna `primary-600`/`800`, font `Nunito`), menampilkan indikator performa model yang sesuai dengan model di `UTS_PPD.ipynb` (`Decision Tree (Entropy)` sebagai model aktif + perbandingan 5 model).
 4. **Membangun Proyek Simulator (`Simulator/`)**: Layanan terpisah yang mengirimkan data 5 fitur sensor untuk setiap ruangan terpantau ke Backend setiap **30 detik**, dengan jaminan nilai sensor **tidak pernah keluar dari rentang (`min`–`max`)** pada `ocupancy_dataset.csv`.
-5. **Persistensi MySQL & Deployment VPS Ringan**: Menyimpan seluruh data sensor, prediksi, alert, dan metadata model ke **MySQL 8.0**, serta menyediakan **`docker-compose.yml`** dan **Multi-stage `Dockerfile`** untuk seluruh layanan agar ukuran *image* kecil, ringkas, dan siap dijalankan di VPS.
+5. **Persistensi MySQL, phpMyAdmin, & Deployment VPS Ringan**: Menyimpan seluruh data sensor, prediksi, dan metadata model ke **MySQL 8.0** yang dilengkapi **phpMyAdmin** untuk manajemen basis data, serta menyediakan **`docker-compose.yml`** (`restart: always`) dan **Multi-stage `Dockerfile`** untuk seluruh layanan agar ukuran *image* kecil, ringkas, dan siap dijalankan di VPS.
 
 ---
 
@@ -30,7 +30,8 @@ Proyek **`occupancy-prediction`** mentransformasi aplikasi pemantauan ruangan La
 ```mermaid
 flowchart LR
     SIM["Simulator (Python Daemon)\nKirim data 11 ruangan tiap 30 detik\nRange: ocupancy_dataset.csv"] -->|POST /api/v1/ingest| BE["Backend (Flask + Gunicorn)\nValidasi & Scikit-Learn Pipeline\n(StandardScaler + DecisionTree)"]
-    BE -->|Simpan reading, prediksi, alert| DB[("MySQL 8.0\nPersistent Volume")]
+    BE -->|Simpan reading & prediksi| DB[("MySQL 8.0\nPersistent Volume")]
+    PMA["phpMyAdmin\nManajemen Database Web"] -->|TCP 3306| DB
     FE["Frontend (TanStack Start SSR / Nitro)\nPort 3000 · Polling 15-30s"] -->|GET /api/v1/*| BE
 ```
 
@@ -46,10 +47,9 @@ occupancy-prediction/
 │       ├── components/ui/denah.tsx # Geometri tetap, status biner
 │       ├── components/pages/...    # RoomDetailDialog & grafik 5 fitur ML
 │       └── routes/_dashboard/
-│           ├── dashboard.tsx       # Peta okupansi biner
+│           ├── dashboard.tsx       # Peta okupansi biner (tanpa Alert Banner)
 │           ├── grafik.tsx          # Grafik fitur ML per ruangan
 │           ├── model.tsx           # Halaman Informasi Model (/model)
-│           ├── alert.tsx           # Riwayat okupansi / alert
 │           └── ap.tsx              # Manajemen sensor ruangan
 ├── Backend/                        # Flask REST API + Scikit-Learn Inference + SQLAlchemy
 │   ├── Dockerfile                  # Multi-stage python:3.12-slim
@@ -57,7 +57,7 @@ occupancy-prediction/
 ├── Simulator/                      # Proyek baru: IoT Sensor Simulator (interval 30 detik)
 │   ├── Dockerfile                  # Multi-stage python:3.12-slim / alpine
 │   └── ...
-├── docker-compose.yml              # Orkestrasi mysql, backend, simulator, frontend
+├── docker-compose.yml              # Orkestrasi mysql, phpmyadmin, backend, simulator, frontend
 └── .env.example                    # Template environment variables untuk VPS
 ```
 
@@ -141,8 +141,11 @@ occupancy-prediction/
     - Tabel Perbandingan 5 Model dari `UTS_PPD.ipynb` (`Decision Tree`, `Random Forest`, `KNN`, `AdaBoost`, `Logistic Regression`).
     - Daftar 5 Fitur Input beserta korelasinya terhadap `Occupancy`.
 
-### 4.5. Penyesuaian Halaman Alert (`/alert`) & Manajemen Sensor (`/ap`)
-- **Alert (`/alert`):** Mencatat riwayat transisi/deteksi status **Ada Orang (`Occupied`)** per ruangan (menggantikan `CROWDED`), tetap mendukung filter status (`ACTIVE`, `ACKNOWLEDGED`, `RESOLVED`) dan tombol *acknowledge*.
+### 4.5. Penghapusan Halaman Alert di Frontend & Penyesuaian Manajemen Sensor (`/ap`)
+- **Penghapusan Halaman Alert (FE):** Halaman `/alert` dihapus sepenuhnya dari Frontend:
+  - Menghapus route `src/routes/_dashboard/alert.tsx` beserta komponen khusus alert (`src/components/pages/alert/`).
+  - Menghapus item menu **Alert** dari daftar navigasi `Sidebar` (`defaultNavItems` dan tipe `NavItemId` / `NavRoutePath` di `src/components/ui/sidebar.tsx`), sehingga menu navigasi hanya terdiri dari **Dashboard**, **Grafik**, **Model**, dan **AP Management**.
+  - Menghapus komponen `DashboardAlert` (*alert banner* `CROWDED`) dari `src/routes/_dashboard/dashboard.tsx` karena sistem hanya mendeteksi okupansi biner tanpa alert keramaian.
 - **Manajemen Sensor (`/ap`):** Mengelola daftar node sensor pada 11 ruangan terpantau (`room_id`, `sensor_id`, `status`).
 
 ---
@@ -161,7 +164,7 @@ Setiap nilai yang dikirimkan **wajib** berada di dalam rentang `min` dan `max` d
 
 ### 5.2. Mekanisme Kerja Simulator
 1. Memuat `ocupancy_dataset.csv` (atau konfigurasi rentang statistiknya) saat startup.
-2. Setiap **30 detik**, untuk masing-masing dari 11 ruangan (`CM201`, `CU204`, `CU205`, `CU206`, `CU207`, `CU208`, `HU202A`, `HU206`, `HU207`, `HU208`, `HU209`):
+2. Setiap **30 detik**, untuk masing-masing dari 10 ruangan (`CM201`, `CU204`, `CU205`, `CU206`, `CU207`, `CU208`, `HU206`, `HU207`, `HU208`, `HU209`):
    - Memilih sampel baris acak terstratifikasi (bergantian antara kondisi `Occupancy=1` dan `Occupancy=0` secara natural) atau melakukan *bounded random walk* dengan fungsi `clamp(value, min_val, max_val)` sehingga kombinasi ke-5 fitur tetap realistis dan **tidak pernah keluar dari range dataset**.
    - Mengirimkan payload JSON ke Backend melalui `POST /api/v1/ingest`.
 3. Mencatat log pengiriman (sukses/gagal, status prediksi yang dikembalikan Backend, dan timestamp) ke stdout untuk pemantauan container.
@@ -174,16 +177,15 @@ Setiap nilai yang dikirimkan **wajib** berada di dalam rentang `min` dan `max` d
 1. **`users`**: `id`, `name`, `email` (unique), `password_hash`, `created_at`, `updated_at`.
 2. **`rooms`**: `id`, `room_id` (unique, misal `CM201`), `sensor_id`, `ip_address`, `connection_status` (`ONLINE`/`OFFLINE`/`UNKNOWN`), `last_poll_at`, `created_at`, `updated_at`.
 3. **`sensor_readings`**: `id`, `room_id` (FK/index), `temperature` (`DOUBLE`), `humidity` (`DOUBLE`), `light` (`DOUBLE`), `co2` (`DOUBLE`), `humidity_ratio` (`DOUBLE`), `occupancy` (`TINYINT(1)`: `0` atau `1`), `confidence` (`DOUBLE`), `recorded_at` (`DATETIME`), dengan indeks komposit `(room_id, recorded_at)`.
-4. **`alerts`**: `id`, `room_id`, `sensor_id`, `occupancy` (`TINYINT(1)`), `confidence` (`DOUBLE`), `status` (`ACTIVE`/`ACKNOWLEDGED`/`RESOLVED`), `triggered_at`, `acknowledged_at`, `resolved_at`.
-5. **`model_metadata`**: `id`, `model_name`, `version`, `deployed_at`, `accuracy`, `precision_macro`, `recall_macro`, `f1_macro`, `specificity`, `confusion_matrix_json`, `comparison_json`, `is_active`.
+4. **`model_metadata`**: `id`, `model_name`, `version`, `deployed_at`, `accuracy`, `precision_macro`, `recall_macro`, `f1_macro`, `specificity`, `confusion_matrix_json`, `comparison_json`, `is_active`.
 
 ### 6.2. Kontrak Endpoint REST API (`Backend`)
-- **Ingest Simulator:** `POST /api/v1/ingest` — Menerima `{ room_id, temperature, humidity, light, co2, humidity_ratio }`, memvalidasi rentang dataset, menjalankan inferensi `occupancy_model.joblib`, menyimpan ke `sensor_readings`, memperbarui `alerts` jika status berubah ke `1` (`Ada Orang`), dan mengembalikan hasil prediksi + confidence.
-- **Dashboard Overview:** `GET /api/v1/dashboard/overview` — Mengembalikan status okupansi biner terbaru (`OCCUPIED` / `EMPTY`) dan confidence untuk 11 ruangan + alert aktif.
+- **Ingest Simulator:** `POST /api/v1/ingest` — Menerima `{ room_id, temperature, humidity, light, co2, humidity_ratio }`, memvalidasi rentang dataset, menjalankan inferensi `occupancy_model.joblib`, menyimpan ke `sensor_readings`, memperbarui `last_poll_at` pada `rooms`, dan mengembalikan hasil prediksi + confidence.
+- **Dashboard Overview:** `GET /api/v1/dashboard/overview` — Mengembalikan status okupansi biner terbaru (`OCCUPIED` / `EMPTY`) dan confidence untuk 11 ruangan.
 - **Room Live Detail:** `GET /api/v1/rooms/<room_id>/live` — Mengembalikan nilai terkini 5 fitur ML, status biner, confidence, dan metadata sensor ruangan.
 - **Grafik History:** `GET /api/v1/grafik?room_id=&from=&to=&range=&limit=` — Mengembalikan deret waktu 5 fitur ML dan `occupancy` (`0`/`1`) dari MySQL.
 - **Model Info:** `GET /api/v1/model/info` — Mengembalikan metrik model aktif, matriks konfusi, perbandingan 5 model, dan statistik fitur.
-- **Alerts & Admin Sensor:** `GET /api/v1/alerts`, `PATCH /api/v1/alerts/<id>/ack`, `GET/POST/PUT/DELETE /api/v1/admin/ap`, serta `/api/login`, `/api/register`, `/api/logout`, `/api/user`.
+- **Admin Sensor & Auth:** `GET/POST/PUT/DELETE /api/v1/admin/ap`, serta `/api/login`, `/api/register`, `/api/logout`, `/api/user`.
 
 ---
 
@@ -202,18 +204,21 @@ Seluruh layanan dijalankan menggunakan **Docker Compose** dengan **Multi-stage `
    - Stage `runner` (`python:3.12-slim`): hanya menyalin `/opt/venv`, skrip simulator, dan `ocupancy_dataset.csv`, berjalan dengan user non-root `simuser`.
 
 ### 7.2. Rancangan `docker-compose.yml`
-- **`mysql`**: `image: mysql:8.0`, volume persisten `mysql_data:/var/lib/mysql`, healthcheck `mysqladmin ping -h localhost`, network internal `occupancy_net`.
-- **`backend`**: Build `./Backend`, `depends_on: mysql (condition: service_healthy)`, expose/internal port `8000`, env `DATABASE_URL=mysql+pymysql://...`, `restart: unless-stopped`.
-- **`simulator`**: Build `./Simulator`, `depends_on: backend (condition: service_healthy)`, env `BACKEND_URL=http://backend:8000/api/v1/ingest`, `INTERVAL_SECONDS=30`, `restart: unless-stopped`.
-- **`frontend`**: Build `./Frontend`, `depends_on: backend (condition: service_healthy)`, port `3000:3000`, env `SERVER_URL=http://backend:8000`, `restart: unless-stopped`.
+Seluruh service wajib menggunakan kebijakan **`restart: always`** agar otomatis bangkit kembali setelah VPS reboot maupun *crash*:
+- **`mysql`**: `image: mysql:8.0`, volume persisten `mysql_data:/var/lib/mysql`, healthcheck `mysqladmin ping -h localhost`, network internal `occupancy_net`, `restart: always`.
+- **`phpmyadmin`**: `image: phpmyadmin:5-apache`, `depends_on: mysql (condition: service_healthy)`, env `PMA_HOST=mysql` & `PMA_PORT=3306`, port ekspos `${PMA_PORT:-8080}:80` (disarankan di balik reverse proxy / firewall VPS atau dibatasi aksesnya), network `occupancy_net`, `restart: always`.
+- **`backend`**: Build `./Backend`, `depends_on: mysql (condition: service_healthy)`, expose/internal port `8000`, env `DATABASE_URL=mysql+pymysql://...`, `restart: always`.
+- **`simulator`**: Build `./Simulator`, `depends_on: backend (condition: service_healthy)`, env `BACKEND_URL=http://backend:8000/api/v1/ingest`, `INTERVAL_SECONDS=30`, `restart: always`.
+- **`frontend`**: Build `./Frontend`, `depends_on: backend (condition: service_healthy)`, port `3000:3000`, env `SERVER_URL=http://backend:8000`, `restart: always`.
 
 ---
 
 ## 8. Kriteria Penerimaan (Acceptance Criteria)
 
 1. **Peta & Okupansi Biner:** Denah Lantai 2 di `/dashboard` mempertahankan 100% posisi 51 ruangan dan 6 area kosong, namun hanya menampilkan status **Ada Orang** (`1`) dan **Tidak Ada Orang** (`0`) untuk 11 ruangan bersensor.
-2. **Rincian & Grafik Fitur ML:** `RoomDetailDialog` dan `/grafik` menampilkan 5 fitur (`Temperature`, `Humidity`, `Light`, `CO2`, `HumidityRatio`) serta timeline okupansi biner `0`/`1`.
-3. **Halaman Model (`/model`):** Dapat diakses dari Sidebar, menampilkan 6 kartu indikator utama sesuai Figma `node-id=13-72` dengan metrik akurat dari `UTS_PPD.ipynb` (`Decision Tree (Entropy)` — Accuracy `99.09%`), matriks konfusi, dan tabel perbandingan 5 model.
-4. **Simulator 30 Detik:** Mengirim data 11 ruangan setiap 30 detik ke Backend dan 100% nilai sensor berada di dalam rentang `min`–`max` `ocupancy_dataset.csv`.
-5. **MySQL & Docker Multi-Stage:** `docker compose up -d --build` berjalan lancar di VPS, seluruh data tersimpan di MySQL, dan setiap `Dockerfile` menggunakan multi-stage build yang ringkas.
+2. **Penghapusan Halaman Alert di FE:** Route `/alert`, menu **Alert** di `Sidebar`, serta banner `DashboardAlert` sudah dihapus dari Frontend.
+3. **Rincian & Grafik Fitur ML:** `RoomDetailDialog` dan `/grafik` menampilkan 5 fitur (`Temperature`, `Humidity`, `Light`, `CO2`, `HumidityRatio`) serta timeline okupansi biner `0`/`1`.
+4. **Halaman Model (`/model`):** Dapat diakses dari Sidebar, menampilkan 6 kartu indikator utama sesuai Figma `node-id=13-72` dengan metrik akurat dari `UTS_PPD.ipynb` (`Decision Tree (Entropy)` — Accuracy `99.09%`), matriks konfusi, dan tabel perbandingan 5 model.
+5. **Simulator 30 Detik:** Mengirim data 11 ruangan setiap 30 detik ke Backend dan 100% nilai sensor berada di dalam rentang `min`–`max` `ocupancy_dataset.csv`.
+6. **MySQL, phpMyAdmin, & Docker Multi-Stage:** `docker compose up -d --build` berjalan lancar di VPS dengan `restart: always` di semua service, seluruh data tersimpan di MySQL, **phpMyAdmin** dapat login dan melihat tabel MySQL, serta setiap `Dockerfile` menggunakan multi-stage build yang ringkas.
 

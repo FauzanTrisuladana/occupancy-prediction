@@ -1,76 +1,56 @@
 import type { StatusLevelType } from '#/components/ui/status-level'
 
-export interface TrafficDataPoint {
+export interface TempHumidityDataPoint {
   pointKey?: string
   time: string
   fullTime?: string
-  rxRate: number // in KB/s or Mbps
-  txRate: number
+  temperature: number
+  humidity: number
 }
 
-export interface ActiveClientsDataPoint {
+export interface LightCo2DataPoint {
   pointKey?: string
   time: string
   fullTime?: string
-  clients: number
-  isNull?: boolean
+  light: number
+  co2: number
+}
+
+export interface HumidityRatioDataPoint {
+  pointKey?: string
+  time: string
+  fullTime?: string
+  humidityRatio: number
 }
 
 export interface OccupancyDataPoint {
   pointKey?: string
   time: string
   fullTime?: string
-  levelValue: number // 0: Low, 1: Medium, 2: High, 3: Crowded
-  level: StatusLevelType
-  estCount: string
+  occupancyValue: 0 | 1
+  status: StatusLevelType
+  statusLabel: string
+  confidence: number
+  occupiedRoomsCount?: number
+  totalRoomsCount?: number
+  temperature: number
+  humidity: number
+  light: number
+  co2: number
+  humidityRatio: number
 }
 
 export interface GrafikAnalyticsData {
-  traffic: TrafficDataPoint[]
-  clients: ActiveClientsDataPoint[]
+  tempHumidity: TempHumidityDataPoint[]
+  lightCo2: LightCo2DataPoint[]
+  humidityRatio: HumidityRatioDataPoint[]
   occupancy: OccupancyDataPoint[]
 }
 
-export function getOccupancyLevelFromValue(val: number): StatusLevelType {
-  switch (val) {
-    case 3:
-      return 'crowded'
-    case 2:
-      return 'high'
-    case 1:
-      return 'medium'
-    case 0:
-    default:
-      return 'low'
-  }
+export function getOccupancyColor(status: StatusLevelType): string {
+  return status === 'occupied' ? '#1166d8' : '#16a34a'
 }
 
-export function getOccupancyColor(level: StatusLevelType): string {
-  switch (level) {
-    case 'crowded':
-      return '#f43f5e' // red
-    case 'high':
-      return '#f97316' // orange
-    case 'medium':
-      return '#eab308' // yellow
-    case 'low':
-      return '#22c55e' // green
-    default:
-      return '#94a3b8'
-  }
-}
-
-export function getOccupancyLabel(level: StatusLevelType): string {
-  switch (level) {
-    case 'crowded':
-      return 'Crowded'
-    case 'high':
-      return 'High'
-    case 'medium':
-      return 'Medium'
-    case 'low':
-      return 'Low'
-    default:
-      return 'Unknown'
-  }
+export function getOccupancyLabel(status: StatusLevelType): string {
+  return status === 'occupied' ? 'Ada Orang' : 'Tidak Ada Orang'
 }

@@ -217,11 +217,11 @@ export function Header({
                 <Bell className="size-5" />
               </div>
               <h4 className="text-sm font-semibold text-neutral-n900 dark:text-neutral-n100">
-                Fitur Segera Hadir
+                Pemantauan Otomatis Aktif
               </h4>
               <p className="text-xs text-neutral-n500 dark:text-neutral-n400 mt-1.5 leading-relaxed">
-                Pemberitahuan riwayat keramaian dan notifikasi real-time saat
-                ini sedang dalam tahap pengembangan.
+                Status okupansi biner dan 5 fitur sensor ruangan disinkronkan
+                secara berkala setiap 30 detik.
               </p>
             </DropdownMenuContent>
           </DropdownMenu>

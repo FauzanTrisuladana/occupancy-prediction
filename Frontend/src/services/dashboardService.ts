@@ -1,18 +1,23 @@
 import axios from 'axios'
 import { createServerFn } from '@tanstack/react-start'
 import type { ApConnectionStatus } from './apService'
-import type { ApiAlertRecord, ApiOccupancyLevel } from './alertService'
-import { formatApiDateTime, sortAlertRecordsLatestFirst } from './alertService'
+import type { ApiOccupancyLevel } from './roomUtils'
+import { formatApiDateTime } from './roomUtils'
 import { api } from './api'
 import { handleApiError } from './errorService'
 
-// Types
 export type OverviewRoomRecord = {
   room_id: string
   ap_id: string
+  occupancy: number
   level: ApiOccupancyLevel
-  estimated_count: number
+  status_label: string
   confidence?: number | string | null
+  temperature?: number
+  humidity?: number
+  light?: number
+  co2?: number
+  humidity_ratio?: number
   last_sync: string | null
   poll_ok?: boolean | null
   connection_status?: ApConnectionStatus
@@ -21,7 +26,6 @@ export type OverviewRoomRecord = {
 
 export type DashboardOverviewData = {
   rooms: Array<OverviewRoomRecord>
-  active_alerts: Array<ApiAlertRecord>
 }
 
 export type DashboardOverviewApiPayload = {
@@ -29,12 +33,11 @@ export type DashboardOverviewApiPayload = {
   message?: string
   last_sync: string | null
   total_rooms?: number
-  total_clients?: number
+  occupied_rooms?: number
+  empty_rooms?: number
   rooms?: Array<OverviewRoomRecord>
-  active_alerts?: Array<ApiAlertRecord>
   data?: {
     rooms?: Array<OverviewRoomRecord>
-    active_alerts?: Array<ApiAlertRecord>
   }
 }
 
@@ -43,24 +46,17 @@ export type DashboardOverviewResponse = {
   message: string
   last_sync: string | null
   total_rooms: number
-  total_clients: number
+  occupied_rooms: number
+  empty_rooms: number
   data: DashboardOverviewData
 }
 
 export type RoomLiveMetrics = {
-  active_clients: number
-  rx_rate_kbs: number
-  tx_rate_kbs: number
-  rx_rate_formatted: string
-  tx_rate_formatted: string
-  packets_per_sec: number
-  tx_retries: number
-  rx_rate?: string
-  rx_rate_raw_kbs?: number
-  tx_rate?: string
-  tx_rate_raw_kbs?: number
-  flow_count?: number
-  connection_rate?: number
+  temperature: number
+  humidity: number
+  light: number
+  co2: number
+  humidity_ratio: number
 }
 
 export type RoomLiveDetailData = {
@@ -68,8 +64,10 @@ export type RoomLiveDetailData = {
   ap_id: string
   ip_address?: string
   last_sync: string | null
+  occupancy: number
   level: ApiOccupancyLevel
-  estimated_count: number
+  status_label: string
+  confidence?: number
   accuracy_percent?: number
   poll_ok?: boolean | null
   connection_status?: ApConnectionStatus
@@ -82,12 +80,6 @@ export type RoomLiveDetailApiPayload = {
   message?: string
   data?: RoomLiveDetailData
 } & Partial<RoomLiveDetailData>
-
-export type RoomLiveDetailResponse = {
-  success: boolean
-  message: string
-  data: RoomLiveDetailData
-}
 
 export type RoomLiveDetailResult =
   | {
@@ -103,7 +95,6 @@ export type RoomLiveDetailResult =
       data: null
     }
 
-// Helpers
 export function extractRoomIdFromAp(apOrRoomId: string): string {
   const trimmed = apOrRoomId.trim()
   if (!trimmed) return ''
@@ -113,132 +104,29 @@ export function extractRoomIdFromAp(apOrRoomId: string): string {
     : trimmed.toUpperCase()
 }
 
-export function classifyOccupancyByClients(count: number): ApiOccupancyLevel {
-  if (count > 40) return 'CROWDED'
-  if (count > 25) return 'HIGH'
-  if (count > 10) return 'MEDIUM'
-  return 'LOW'
-}
-
-function getOccupancySeverityRank(level: string): number {
-  switch (level.toUpperCase()) {
-    case 'CROWDED':
-      return 3
-    case 'HIGH':
-      return 2
-    case 'MEDIUM':
-      return 1
-    case 'LOW':
-    default:
-      return 0
-  }
-}
-
 export function normalizeOverviewRooms(
   rooms: Array<OverviewRoomRecord>,
 ): Array<OverviewRoomRecord> {
-  const roomGroups = new Map<string, Array<OverviewRoomRecord>>()
+  const byRoom = new Map<string, OverviewRoomRecord>()
 
   rooms.forEach((candidate) => {
-    const key = extractRoomIdFromAp(candidate.room_id || candidate.ap_id)
-    if (!key) return
-    const list = roomGroups.get(key)
-    if (list) {
-      list.push(candidate)
-    } else {
-      roomGroups.set(key, [candidate])
+    const roomId = extractRoomIdFromAp(candidate.room_id || candidate.ap_id)
+    if (!roomId) return
+    const existing = byRoom.get(roomId)
+    if (!existing) {
+      byRoom.set(roomId, { ...candidate, room_id: roomId })
+      return
+    }
+    const existingTs = formatApiDateTime(existing.last_sync) ?? ''
+    const nextTs = formatApiDateTime(candidate.last_sync) ?? ''
+    if (nextTs >= existingTs) {
+      byRoom.set(roomId, { ...candidate, room_id: roomId })
     }
   })
 
-  const normalized: Array<OverviewRoomRecord> = []
-
-  roomGroups.forEach((group, roomId) => {
-    const byAp = new Map<string, OverviewRoomRecord>()
-    group.forEach((item) => {
-      const apKey = item.ap_id.trim() || roomId
-      const existing = byAp.get(apKey)
-      if (!existing) {
-        byAp.set(apKey, item)
-        return
-      }
-      const existingTs = formatApiDateTime(existing.last_sync) ?? ''
-      const itemTs = formatApiDateTime(item.last_sync) ?? ''
-      if (itemTs >= existingTs) {
-        byAp.set(apKey, item)
-      }
-    })
-
-    const distinctAps = Array.from(byAp.values())
-    const totalCount = distinctAps.reduce(
-      (sum, item) => sum + Math.max(0, Number(item.estimated_count || 0)),
-      0,
-    )
-
-    const apIds = distinctAps
-      .map((item) => item.ap_id.trim())
-      .filter(Boolean)
-      .join(', ')
-
-    const latestSync = distinctAps.reduce<string | null>((latest, item) => {
-      if (!item.last_sync) return latest
-      if (!latest) return item.last_sync
-      const itemTs = formatApiDateTime(item.last_sync) ?? item.last_sync
-      const latestTs = formatApiDateTime(latest) ?? latest
-      return itemTs > latestTs ? item.last_sync : latest
-    }, null)
-
-    const latestPollAt = distinctAps.reduce<string | null>((latest, item) => {
-      if (!item.last_poll_at) return latest
-      if (!latest) return item.last_poll_at
-      return item.last_poll_at > latest ? item.last_poll_at : latest
-    }, null)
-
-    const pollValues = distinctAps
-      .map((item) => item.poll_ok)
-      .filter((v): v is boolean => v !== null && v !== undefined)
-    const pollOk =
-      pollValues.length === 0 ? undefined : pollValues.some((v) => v)
-
-    const highestReported = distinctAps.reduce<ApiOccupancyLevel>(
-      (best, item) =>
-        getOccupancySeverityRank(item.level) > getOccupancySeverityRank(best)
-          ? item.level
-          : best,
-      'LOW',
-    )
-
-    let resolvedLevel: ApiOccupancyLevel
-    if (totalCount > 0) {
-      const classified = classifyOccupancyByClients(totalCount)
-      resolvedLevel =
-        getOccupancySeverityRank(classified) >=
-        getOccupancySeverityRank(highestReported)
-          ? classified
-          : highestReported
-    } else if (pollOk === false) {
-      resolvedLevel = 'UNKNOWN'
-    } else {
-      resolvedLevel = highestReported
-    }
-
-    normalized.push({
-      room_id: roomId,
-      ap_id: apIds || distinctAps[0].ap_id,
-      level: resolvedLevel,
-      estimated_count: totalCount,
-      last_sync: latestSync,
-      poll_ok: pollOk ?? null,
-      connection_status:
-        pollOk === undefined
-          ? distinctAps[0].connection_status
-          : pollOk
-            ? 'ONLINE'
-            : 'OFFLINE',
-      last_poll_at: latestPollAt,
-    })
-  })
-
-  return normalized.sort((a, b) => a.room_id.localeCompare(b.room_id))
+  return Array.from(byRoom.values()).sort((a, b) =>
+    a.room_id.localeCompare(b.room_id),
+  )
 }
 
 export function formatConfidencePercent(
@@ -246,11 +134,10 @@ export function formatConfidencePercent(
 ): string {
   const num = Number(confidence)
   if (!Number.isFinite(num) || num <= 0) return '0%'
-  const pct = num <= 1 ? Math.round(num * 100) : Math.round(num)
-  return `${pct}%`
+  const pct = num <= 1 ? num * 100 : num
+  return `${pct.toFixed(1).replace(/\.0$/, '')}%`
 }
 
-// Get dashboard overview
 export const getDashboardOverview = createServerFn({ method: 'GET' }).handler(
   async (): Promise<DashboardOverviewResponse> => {
     try {
@@ -258,22 +145,24 @@ export const getDashboardOverview = createServerFn({ method: 'GET' }).handler(
         '/v1/dashboard/overview',
       )
       const rawRooms = response.data.rooms ?? response.data.data?.rooms ?? []
-      const rawAlerts =
-        response.data.active_alerts ?? response.data.data?.active_alerts ?? []
       const normalizedRooms = normalizeOverviewRooms(rawRooms)
-      const normalizedAlerts = sortAlertRecordsLatestFirst(rawAlerts)
+      const occupiedCount =
+        response.data.occupied_rooms ??
+        normalizedRooms.filter(
+          (r) => r.occupancy === 1 || r.level.toUpperCase() === 'OCCUPIED',
+        ).length
+      const emptyCount =
+        response.data.empty_rooms ?? normalizedRooms.length - occupiedCount
 
       return {
         success: response.data.success,
         message: response.data.message ?? 'Data dashboard berhasil diambil.',
         last_sync: response.data.last_sync,
         total_rooms: response.data.total_rooms ?? normalizedRooms.length,
-        total_clients:
-          response.data.total_clients ??
-          normalizedRooms.reduce((acc, r) => acc + (r.estimated_count || 0), 0),
+        occupied_rooms: occupiedCount,
+        empty_rooms: emptyCount,
         data: {
           rooms: normalizedRooms,
-          active_alerts: normalizedAlerts,
         },
       }
     } catch (error) {
@@ -282,7 +171,6 @@ export const getDashboardOverview = createServerFn({ method: 'GET' }).handler(
   },
 )
 
-// Get room live detail
 export const getRoomLiveDetail = createServerFn({ method: 'GET' })
   .validator((data: { roomId: string }) => data)
   .handler(async ({ data }): Promise<RoomLiveDetailResult> => {
@@ -299,8 +187,10 @@ export const getRoomLiveDetail = createServerFn({ method: 'GET' })
               ap_id: payload.ap_id,
               ip_address: payload.ip_address,
               last_sync: payload.last_sync ?? null,
-              level: payload.level ?? 'UNKNOWN',
-              estimated_count: payload.estimated_count ?? 0,
+              occupancy: payload.occupancy ?? 0,
+              level: payload.level ?? 'EMPTY',
+              status_label: payload.status_label ?? 'Tidak Ada Orang',
+              confidence: payload.confidence,
               accuracy_percent: payload.accuracy_percent,
               metrics: payload.metrics,
             }
@@ -315,16 +205,6 @@ export const getRoomLiveDetail = createServerFn({ method: 'GET' })
             `Data live untuk ruangan ${data.roomId} tidak ditemukan.`,
           data: null,
         }
-      }
-
-      const liveCount = Math.max(
-        Number(detailData.metrics.active_clients || 0),
-        Number(detailData.estimated_count || 0),
-      )
-
-      if (liveCount > 0 || detailData.poll_ok === true) {
-        detailData.estimated_count = liveCount
-        detailData.level = classifyOccupancyByClients(liveCount)
       }
 
       return {
@@ -343,7 +223,7 @@ export const getRoomLiveDetail = createServerFn({ method: 'GET' })
           notFound: true,
           message:
             error.response.data.message ??
-            `Ruangan ${data.roomId} tidak memiliki AP terdaftar.`,
+            `Ruangan ${data.roomId} tidak memiliki sensor terdaftar.`,
           data: null,
         }
       }

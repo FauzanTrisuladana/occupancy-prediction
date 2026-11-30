@@ -49,7 +49,7 @@ export function ApAddDialog({
 
   const [apId, setApId] = useState('')
   const [ipAddress, setIpAddress] = useState('')
-  const [snmpCommunity, setSnmpCommunity] = useState('public')
+  const [snmpCommunity, setSnmpCommunity] = useState('Temp-Hum-Light-CO2')
   const [clientErrors, setClientErrors] = useState<{
     apId?: string
     ipAddress?: string
@@ -68,7 +68,7 @@ export function ApAddDialog({
   const resetForm = () => {
     setApId('')
     setIpAddress('')
-    setSnmpCommunity('public')
+    setSnmpCommunity('Temp-Hum-Light-CO2')
     setClientErrors({})
     setShowMaxCharWarning(false)
   }
@@ -148,18 +148,18 @@ export function ApAddDialog({
         <DialogForm onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle className="text-2xl font-bold">
-              Tambah AP Baru
+              Tambah Sensor Ruangan
             </DialogTitle>
             <DialogDescription>
-              Isi form berikut untuk menambahkan Access Point baru
+              Isi form berikut untuk mendaftarkan node sensor baru pada ruangan
             </DialogDescription>
           </DialogHeader>
 
           <DialogBody className="grid gap-4 py-4">
-            {/* AP ID */}
+            {/* Sensor ID */}
             <div className="grid gap-2">
               <Label htmlFor="ap-id" className="text-slate-600 font-medium">
-                AP ID*
+                Sensor ID*
               </Label>
               <Input
                 id="ap-id"
@@ -176,7 +176,7 @@ export function ApAddDialog({
                     setClientErrors((prev) => ({ ...prev, apId: undefined }))
                   }
                 }}
-                placeholder="Masukkan AP ID (contoh: AP-03)"
+                placeholder="Contoh: SENS-CM202"
                 className="h-12"
                 disabled={isLoading}
               />
@@ -234,13 +234,13 @@ export function ApAddDialog({
               ) : null}
             </div>
 
-            {/* SNMP Community */}
+            {/* Tipe Sensor */}
             <div className="grid gap-2">
               <Label
                 htmlFor="snmp-community"
                 className="text-slate-600 font-medium"
               >
-                SNMP Community*
+                Tipe Sensor*
               </Label>
               <Input
                 id="snmp-community"
@@ -254,7 +254,7 @@ export function ApAddDialog({
                     }))
                   }
                 }}
-                placeholder="Masukkan SNMP community"
+                placeholder="Contoh: Temp-Hum-Light-CO2"
                 className="h-12"
                 disabled={isLoading}
               />

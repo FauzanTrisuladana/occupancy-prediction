@@ -1,0 +1,200 @@
+{
+  "version": "1.0.0",
+  "deployed_at": "2026-11-30 12:17:36 WIB",
+  "dataset": {
+    "source": "docs/latihan/ocupancy_dataset.csv",
+    "total_rows": 20560,
+    "train_rows": 14392,
+    "test_rows": 6168,
+    "missing_values": 0,
+    "class_counts": {
+      "0": 15810,
+      "1": 4750
+    },
+    "features": [
+      "Temperature",
+      "Humidity",
+      "Light",
+      "CO2",
+      "HumidityRatio"
+    ],
+    "feature_stats": {
+      "Temperature": {
+        "min": 19.0,
+        "q25": 20.2,
+        "median": 20.7,
+        "mean": 20.906212,
+        "q75": 21.525,
+        "max": 24.4083333333333,
+        "std": 1.055315
+      },
+      "Humidity": {
+        "min": 16.745,
+        "q25": 24.5,
+        "median": 27.29,
+        "mean": 27.655925,
+        "q75": 31.29,
+        "max": 39.5,
+        "std": 4.982154
+      },
+      "Light": {
+        "min": 0.0,
+        "q25": 0.0,
+        "median": 0.0,
+        "mean": 130.756622,
+        "q75": 301.0,
+        "max": 1697.25,
+        "std": 210.430875
+      },
+      "CO2": {
+        "min": 412.75,
+        "q25": 460.0,
+        "median": 565.416667,
+        "mean": 690.553276,
+        "q75": 804.666667,
+        "max": 2076.5,
+        "std": 311.201281
+      },
+      "HumidityRatio": {
+        "min": 0.00267412691390407,
+        "q25": 0.003719,
+        "median": 0.004292,
+        "mean": 0.004228,
+        "q75": 0.004832,
+        "max": 0.00647601323671025,
+        "std": 0.000768
+      }
+    },
+    "feature_correlations": {
+      "Temperature": 0.55561,
+      "Humidity": 0.04624,
+      "Light": 0.91485,
+      "CO2": 0.501582,
+      "HumidityRatio": 0.257324
+    }
+  },
+  "best_model_name": "Decision Tree (Entropy)",
+  "models": [
+    {
+      "name": "Logistic Regression",
+      "accuracy": 0.988165,
+      "precision_macro": 0.976861,
+      "recall_macro": 0.990832,
+      "f1_macro": 0.983612,
+      "specificity": 0.985865,
+      "mae": 0.011835,
+      "rmse": 0.10879,
+      "error_rate": 0.011835,
+      "confusion_matrix": [
+        [
+          4673,
+          67
+        ],
+        [
+          6,
+          1422
+        ]
+      ]
+    },
+    {
+      "name": "KNN (k=10)",
+      "accuracy": 0.989462,
+      "precision_macro": 0.981961,
+      "recall_macro": 0.98874,
+      "f1_macro": 0.985296,
+      "specificity": 0.990084,
+      "mae": 0.010538,
+      "rmse": 0.102656,
+      "error_rate": 0.010538,
+      "confusion_matrix": [
+        [
+          4693,
+          47
+        ],
+        [
+          18,
+          1410
+        ]
+      ]
+    },
+    {
+      "name": "Decision Tree (Entropy)",
+      "accuracy": 0.990921,
+      "precision_macro": 0.988179,
+      "recall_macro": 0.986264,
+      "f1_macro": 0.987217,
+      "specificity": 0.994937,
+      "mae": 0.009079,
+      "rmse": 0.095284,
+      "error_rate": 0.009079,
+      "confusion_matrix": [
+        [
+          4716,
+          24
+        ],
+        [
+          32,
+          1396
+        ]
+      ]
+    },
+    {
+      "name": "Random Forest",
+      "accuracy": 0.990759,
+      "precision_macro": 0.985529,
+      "recall_macro": 0.988605,
+      "f1_macro": 0.987056,
+      "specificity": 0.992616,
+      "mae": 0.009241,
+      "rmse": 0.096131,
+      "error_rate": 0.009241,
+      "confusion_matrix": [
+        [
+          4705,
+          35
+        ],
+        [
+          22,
+          1406
+        ]
+      ]
+    },
+    {
+      "name": "AdaBoost",
+      "accuracy": 0.988651,
+      "precision_macro": 0.977825,
+      "recall_macro": 0.991148,
+      "f1_macro": 0.984274,
+      "specificity": 0.986498,
+      "mae": 0.011349,
+      "rmse": 0.106531,
+      "error_rate": 0.011349,
+      "confusion_matrix": [
+        [
+          4676,
+          64
+        ],
+        [
+          6,
+          1422
+        ]
+      ]
+    }
+  ],
+  "sample_cases": {
+    "occupied": {
+      "Temperature": 23.7,
+      "Humidity": 26.272,
+      "Light": 585.2,
+      "CO2": 749.2,
+      "HumidityRatio": 0.00476416302416414
+    },
+    "not_occupied": {
+      "Temperature": 22.6,
+      "Humidity": 25.0666666666667,
+      "Light": 428.333333333333,
+      "CO2": 849.333333333333,
+      "HumidityRatio": 0.00424961035468154
+    }
+  }
+}

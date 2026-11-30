@@ -1,0 +1,126 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: occupancy-mysql
+    restart: always
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-occupancy_root_pass}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-occupancy_db}
+      MYSQL_USER: ${MYSQL_USER:-occupancy_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-occupancy_pass}
+      TZ: ${TZ:-Asia/Jakarta}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    expose:
+      - "3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - occupancy_net
+
+  phpmyadmin:
+    image: phpmyadmin:5-apache
+    container_name: occupancy-phpmyadmin
+    restart: always
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: "3306"
+      PMA_ARBITRARY: "0"
+      UPLOAD_LIMIT: ${PMA_UPLOAD_LIMIT:-64M}
+      TZ: ${TZ:-Asia/Jakarta}
+    ports:
+      - "${PMA_PORT:-8080}:80"
+    networks:
+      - occupancy_net
+
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    container_name: occupancy-backend
+    restart: always
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-occupancy_db}
+      MYSQL_USER: ${MYSQL_USER:-occupancy_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-occupancy_pass}
+      SECRET_KEY: ${SECRET_KEY:-occupancy-prediction-secret-key-change-in-vps}
+      TOKEN_MAX_AGE_SECONDS: ${TOKEN_MAX_AGE_SECONDS:-604800}
+      DEFAULT_ADMIN_NAME: ${DEFAULT_ADMIN_NAME:-Administrator DTEDI}
+      DEFAULT_ADMIN_EMAIL: ${DEFAULT_ADMIN_EMAIL:-admin@ugm.ac.id}
+      DEFAULT_ADMIN_PASSWORD: ${DEFAULT_ADMIN_PASSWORD:-admin1234}
+      TZ: ${TZ:-Asia/Jakarta}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - occupancy_net
+
+  simulator:
+    build:
+      context: ./Simulator
+      dockerfile: Dockerfile
+    container_name: occupancy-simulator
+    restart: always
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      BACKEND_URL: ${BACKEND_INTERNAL_URL:-http://backend:8000}
+      INTERVAL_SECONDS: ${INTERVAL_SECONDS:-30}
+      SYNC_ROOMS_FROM_BACKEND: ${SYNC_ROOMS_FROM_BACKEND:-true}
+      SIMULATOR_ROOMS: ${SIMULATOR_ROOMS:-}
+      TZ: ${TZ:-Asia/Jakarta}
+    networks:
+      - occupancy_net
+
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_APP_TITLE: ${VITE_APP_TITLE:-PLMD · Sistem Prediksi Okupansi Ruangan}
+        VITE_ENV: ${VITE_ENV:-production}
+    container_name: occupancy-frontend
+    restart: always
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      SERVER_URL: ${BACKEND_INTERNAL_URL:-http://backend:8000}
+      VITE_APP_TITLE: ${VITE_APP_TITLE:-PLMD · Sistem Prediksi Okupansi Ruangan}
+      VITE_ENV: ${VITE_ENV:-production}
+      TZ: ${TZ:-Asia/Jakarta}
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    networks:
+      - occupancy_net
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  occupancy_net:
+    driver: bridge

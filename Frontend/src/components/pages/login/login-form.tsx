@@ -71,7 +71,7 @@ export function LoginForm({
           Selamat datang kembali
         </h1>
         <p className="text-sm sm:text-base text-neutral-n10/90 mt-2 font-normal">
-          Lihat Keramaian secara realtime
+          Pantau status okupansi ruangan secara real-time
         </p>
       </div>
 

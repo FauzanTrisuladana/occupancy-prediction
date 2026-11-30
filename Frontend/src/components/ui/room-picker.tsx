@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { Check, ChevronDown, DoorOpen } from 'lucide-react'
-import { resolveRoomDisplayLocation } from '#/services/alertService'
+import { resolveRoomDisplayLocation } from '#/services/roomUtils'
 import { cn } from '#/lib/utils'
 import {
   DropdownMenu,
@@ -67,7 +67,7 @@ export function RoomPicker({
       allOptions.find((r) => r.id === selectedId) ?? {
         id: selectedId,
         name: selectedId === 'all' ? 'Semua Ruangan' : selectedId,
-        building: 'Ruangan AP Terdaftar',
+        building: 'Ruangan Sensor Terdaftar',
       }
     )
   }, [allOptions, selectedId])

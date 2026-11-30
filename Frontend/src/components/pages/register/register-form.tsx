@@ -50,7 +50,7 @@ export function RegisterForm({
           Buat Akun Baru
         </h1>
         <p className="text-sm sm:text-base text-neutral-n10/90 mt-2 font-normal">
-          Daftar untuk memantau keramaian secara realtime
+          Daftar untuk memantau okupansi ruangan secara real-time
         </p>
       </div>
 

@@ -8,10 +8,11 @@ import { DashboardHeader, DashboardHeaderActions } from '#/components/ui'
 import type { TimeRangeValue } from '#/components/ui'
 import { calculatePresetRange } from '#/components/ui/time-range-picker'
 import {
-  ActiveClientsCard,
   GrafikCardsSkeleton,
+  HumidityRatioCard,
+  LightCo2Card,
   OccupancyTimelineCard,
-  TrafficTrendCard,
+  TempHumidityCard,
 } from '#/components/pages/grafik'
 import { getDashboardOverview } from '#/services/dashboardService'
 import {
@@ -19,7 +20,6 @@ import {
   mapHistoryRecordsToGrafikData,
 } from '#/services/historyService'
 
-// Search Params Schema
 const grafikSearchSchema = z.object({
   room: z.string().catch('all'),
   range: z.string().catch('today'),
@@ -46,7 +46,6 @@ function GrafikPage() {
   const getHistoryChartFn = useServerFn(getHistoryChart)
   const getDashboardOverviewFn = useServerFn(getDashboardOverview)
 
-  // Fetch History Data (runs after page opens with skeleton loading)
   const historyQuery = useQuery({
     queryKey: ['history-grafik', { room, range, from, to, limit }],
     queryFn: () => {
@@ -66,11 +65,10 @@ function GrafikPage() {
     },
     refetchInterval: 30000,
     refetchIntervalInBackground: false,
-    staleTime: 1000 * 60,
+    staleTime: 1000 * 30,
     placeholderData: (previousData) => previousData,
   })
 
-  // Fetch Registered AP Rooms
   const overviewQuery = useQuery({
     queryKey: ['dashboard-overview'],
     queryFn: () => getDashboardOverviewFn(),
@@ -117,10 +115,9 @@ function GrafikPage() {
 
   return (
     <>
-      {/* Header */}
       <DashboardHeader
-        title="Grafik"
-        subtitle="Analisis tren trafik dan okupansi dalam rentang waktu tertentu"
+        title="Grafik Sensor & Okupansi"
+        subtitle="Analisis tren 5 fitur Machine Learning dan riwayat status okupansi biner per ruangan"
         actions={
           <DashboardHeaderActions
             showCountdown={true}
@@ -139,7 +136,6 @@ function GrafikPage() {
         }
       />
 
-      {/* Main Content */}
       {historyQuery.isLoading ? (
         <GrafikCardsSkeleton />
       ) : historyQuery.isError ? (
@@ -149,7 +145,7 @@ function GrafikPage() {
           </div>
           <div className="space-y-1">
             <p className="text-sm font-bold text-neutral-n900 dark:text-neutral-n100">
-              Gagal memuat data riwayat grafik
+              Gagal memuat data riwayat sensor
             </p>
             <p className="text-xs text-muted-foreground max-w-md">
               {historyQuery.error instanceof Error
@@ -176,22 +172,18 @@ function GrafikPage() {
               Belum ada data riwayat grafik
             </p>
             <p className="text-xs text-muted-foreground max-w-md">
-              Tidak ditemukan data trafik maupun okupansi untuk filter ruangan{' '}
-              <strong>{room === 'all' ? 'Semua Ruangan' : room}</strong> pada
-              rentang waktu yang dipilih.
+              Tidak ditemukan data sensor maupun prediksi okupansi untuk filter
+              ruangan <strong>{room === 'all' ? 'Semua Ruangan' : room}</strong>{' '}
+              pada rentang waktu yang dipilih.
             </p>
           </div>
         </div>
       ) : (
         <div className="space-y-5">
-          {/* Traffic Trend */}
-          <TrafficTrendCard data={chartData.traffic} />
-
-          {/* Active Clients */}
-          <ActiveClientsCard data={chartData.clients} />
-
-          {/* Occupancy Timeline */}
           <OccupancyTimelineCard data={chartData.occupancy} />
+          <TempHumidityCard data={chartData.tempHumidity} />
+          <LightCo2Card data={chartData.lightCo2} />
+          <HumidityRatioCard data={chartData.humidityRatio} />
         </div>
       )}
     </>

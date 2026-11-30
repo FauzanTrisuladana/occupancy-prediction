@@ -60,13 +60,13 @@ export function ApDeleteDialog({
         <AlertDialogHeader>
           <div className="flex items-center gap-2 text-rose-600">
             <AlertTriangle className="h-5 w-5" />
-            <AlertDialogTitle>Hapus data Access Point?</AlertDialogTitle>
+            <AlertDialogTitle>Hapus data sensor ruangan?</AlertDialogTitle>
           </div>
           <AlertDialogDescription>
-            Apakah Anda yakin ingin menghapus AP <b>{ap?.ap_id}</b> (
+            Apakah Anda yakin ingin menghapus sensor <b>{ap?.ap_id}</b> (
             {ap?.ip_address})?
             <br />
-            Tindakan ini tidak dapat dibatalkan dan Access Point tidak akan
+            Tindakan ini tidak dapat dibatalkan dan ruangan tersebut tidak akan
             dipantau lagi.
           </AlertDialogDescription>
         </AlertDialogHeader>

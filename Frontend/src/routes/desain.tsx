@@ -2,7 +2,6 @@ import * as React from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowLeft, Box, Check, Copy, Wifi, WifiOff } from 'lucide-react'
 import {
-  AlertBanner,
   ConnectionStatus,
   DEFAULT_ROOM_STATUSES,
   Denah,
@@ -295,7 +294,6 @@ function DesainPage() {
   const [activeNav, setActiveNav] = React.useState<NavItemId>('dashboard')
   const [sidebarOpen, setSidebarOpen] = React.useState(true)
   const [selectedRoom, setSelectedRoom] = React.useState('CU205')
-  const [alertVisible, setAlertVisible] = React.useState(true)
   const [copiedToken, setCopiedToken] = React.useState<string | null>(null)
 
   const handleCopy = (text: string) => {
@@ -473,34 +471,6 @@ function DesainPage() {
           </span>
         </div>
 
-        {/* 2.1 AlertBanner */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-regular-bold text-neutral-n900">
-              AlertBanner (
-              <code className="font-mono text-primary text-tiny-medium">
-                &lt;AlertBanner /&gt;
-              </code>
-              )
-            </h3>
-            {!alertVisible && (
-              <button
-                type="button"
-                onClick={() => setAlertVisible(true)}
-                className="text-tiny-medium text-primary hover:underline cursor-pointer"
-              >
-                Tampilkan Ulang Alert
-              </button>
-            )}
-          </div>
-          {alertVisible && (
-            <AlertBanner
-              crowdedRooms={['CU205', 'CU207', 'HU206', 'HU207', 'HU209']}
-              onDismiss={() => setAlertVisible(false)}
-            />
-          )}
-        </div>
-
         {/* 2.2 Header Component */}
         <div className="space-y-3">
           <h3 className="text-regular-bold text-neutral-n900">
@@ -525,38 +495,32 @@ function DesainPage() {
           <div className="bg-card border border-border rounded-xl p-5 space-y-4 shadow-xs">
             <div>
               <h3 className="text-regular-bold text-neutral-n900">
-                Status Level (
+                Status Okupansi Biner (
                 <code className="font-mono text-primary text-tiny-medium">
                   &lt;StatusLevel /&gt;
                 </code>
                 )
               </h3>
               <p className="text-tiny-normal text-muted-foreground">
-                Tersedia 4 level kepadatan sesuai Figma Node 74:1616 (Crowded,
-                High, Medium, Low).
+                Klasifikasi biner: Ada Orang (occupied) dan Tidak Ada Orang
+                (empty).
               </p>
             </div>
 
             <div className="space-y-3 pt-2">
               <div className="flex flex-wrap items-center gap-3">
-                <StatusLevel status="crowded" />
-                <StatusLevel status="high" />
-                <StatusLevel status="medium" />
-                <StatusLevel status="low" />
+                <StatusLevel status="occupied" />
+                <StatusLevel status="empty" />
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <StatusLevel status="crowded" size="lg" />
-                <StatusLevel status="high" size="lg" />
-                <StatusLevel status="medium" size="lg" />
-                <StatusLevel status="low" size="lg" />
+                <StatusLevel status="occupied" size="lg" />
+                <StatusLevel status="empty" size="lg" />
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <StatusLevel status="crowded" size="sm" showDot />
-                <StatusLevel status="high" size="sm" showDot />
-                <StatusLevel status="medium" size="sm" showDot />
-                <StatusLevel status="low" size="sm" showDot />
+                <StatusLevel status="occupied" size="sm" showDot />
+                <StatusLevel status="empty" size="sm" showDot />
               </div>
             </div>
           </div>
@@ -721,8 +685,9 @@ function DesainPage() {
               {isMonitoredRoom(selectedRoom) ? (
                 <MetricsGrid
                   roomName={selectedRoom}
-                  statusLevel={DEFAULT_ROOM_STATUSES[selectedRoom] ?? 'low'}
+                  statusLevel={DEFAULT_ROOM_STATUSES[selectedRoom] ?? 'empty'}
                   isLive={true}
+                  confidence="99.1%"
                   updatedAt="Diperbarui 12:09:15"
                 />
               ) : (
@@ -786,9 +751,9 @@ function DesainPage() {
                 <span className="font-bold text-primary">{selectedRoom}</span>
                 {isMonitoredRoom(selectedRoom) ? (
                   <span className="ml-2 text-tiny-semibold text-success-70">
-                    (AP Aktif ·{' '}
+                    (Sensor Aktif ·{' '}
                     {(
-                      DEFAULT_ROOM_STATUSES[selectedRoom] ?? 'low'
+                      DEFAULT_ROOM_STATUSES[selectedRoom] ?? 'empty'
                     ).toUpperCase()}
                     )
                   </span>

@@ -1,20 +1,18 @@
 import { createServerFn } from '@tanstack/react-start'
 import type { StatusLevelType } from '#/components/ui/status-level'
 import type {
-  ActiveClientsDataPoint,
   GrafikAnalyticsData,
+  HumidityRatioDataPoint,
+  LightCo2DataPoint,
   OccupancyDataPoint,
-  TrafficDataPoint,
+  TempHumidityDataPoint,
 } from '#/components/pages/grafik/grafik-data'
-import { getOccupancyLevelFromValue } from '#/components/pages/grafik/grafik-data'
-import type { ApiOccupancyLevel } from './alertService'
-import { formatApiDateTime, normalizeOccupancyLevel } from './alertService'
+import type { ApiOccupancyLevel } from './roomUtils'
+import { formatApiDateTime, normalizeOccupancyStatus } from './roomUtils'
 import { api } from './api'
 import { handleApiError } from './errorService'
 
-// Types
 export type GetHistoryParams = {
-  ap_id?: string
   room_id?: string
   start?: string
   end?: string
@@ -32,21 +30,18 @@ export type GetHistoryParams = {
 
 export type HistoryChartRecord = {
   ts: string
-  ap_id?: string
   room_id: string | null
-  estimated_count?: number | string | null
+  temperature: number
+  humidity: number
+  light: number
+  co2: number
+  humidity_ratio: number
+  occupancy: number
+  occupied_rooms_count?: number
+  total_rooms_count?: number
   level?: ApiOccupancyLevel
-  confidence?: number | string | null
-  n_clients?: number | string | null
-  active_clients?: number | string | null
-  rx_rate?: number | string | null
-  tx_rate?: number | string | null
-  rx_rate_kbs?: number | string | null
-  tx_rate_kbs?: number | string | null
-  rx_rate_formatted?: string
-  tx_rate_formatted?: string
-  packets_per_sec?: number
-  tx_retries?: number
+  status_label?: string
+  confidence?: number
 }
 
 export type HistoryChartResponse = {
@@ -54,17 +49,13 @@ export type HistoryChartResponse = {
   message: string
   filter?: {
     room_id?: string
-    ap_id?: string
-    date?: string | null
-    start_date?: string | null
-    end_date?: string | null
+    from?: string | null
+    to?: string | null
     range?: string | null
-    interval?: string
   }
   data: Array<HistoryChartRecord>
 }
 
-// Helpers
 export function sortHistoryRecordsChronologically(
   records: Array<HistoryChartRecord>,
 ): Array<HistoryChartRecord> {
@@ -85,27 +76,6 @@ export function normalizeHistoryDateParam(
     return `${normalized}:${isEnd ? '59' : '00'}`
   }
   return normalized
-}
-
-function getLevelValueFromStatus(level: StatusLevelType): number {
-  switch (level) {
-    case 'crowded':
-      return 3
-    case 'high':
-      return 2
-    case 'medium':
-      return 1
-    case 'low':
-    default:
-      return 0
-  }
-}
-
-function deriveAggregateLevelValue(estimatedCount: number): number {
-  if (estimatedCount > 40) return 3
-  if (estimatedCount > 25) return 2
-  if (estimatedCount > 10) return 1
-  return 0
 }
 
 function formatChartTimeLabels(
@@ -158,72 +128,78 @@ export function mapHistoryRecordsToGrafikData(
   const sortedRecords = sortHistoryRecordsChronologically(records)
   const labels = formatChartTimeLabels(sortedRecords)
 
-  const traffic: Array<TrafficDataPoint> = []
-  const clients: Array<ActiveClientsDataPoint> = []
+  const tempHumidity: Array<TempHumidityDataPoint> = []
+  const lightCo2: Array<LightCo2DataPoint> = []
+  const humidityRatio: Array<HumidityRatioDataPoint> = []
   const occupancy: Array<OccupancyDataPoint> = []
 
   sortedRecords.forEach((record, index) => {
     const pointKey = String(index)
     const time = labels[index] ?? record.ts
     const fullTime = formatApiDateTime(record.ts) ?? record.ts
-    const rxRateRaw = record.rx_rate_kbs ?? record.rx_rate ?? 0
-    const txRateRaw = record.tx_rate_kbs ?? record.tx_rate ?? 0
-    const rxRate = Number(rxRateRaw)
-    const txRate = Number(txRateRaw)
 
-    const rawClients = record.active_clients ?? record.n_clients
-    const isClientsNull = rawClients === null || rawClients === undefined
-    const nClients = isClientsNull ? 0 : Number(rawClients)
+    const temperature = Number(record.temperature)
+    const humidity = Number(record.humidity)
+    const light = Number(record.light)
+    const co2 = Number(record.co2)
+    const hr = Number(record.humidity_ratio)
+    const occNum: 0 | 1 =
+      Number(record.occupancy) === 1 ||
+      record.level?.toUpperCase() === 'OCCUPIED'
+        ? 1
+        : 0
+    const status: StatusLevelType = normalizeOccupancyStatus(occNum)
+    const confidence = Number(record.confidence ?? 100)
 
-    const rawEstCount =
-      record.estimated_count ?? record.active_clients ?? record.n_clients
-    const estimatedCount = Number(rawEstCount ?? 0)
-
-    let level: StatusLevelType
-    let levelValue: number
-
-    if (record.level) {
-      level = normalizeOccupancyLevel(record.level)
-      levelValue = getLevelValueFromStatus(level)
-    } else {
-      levelValue = deriveAggregateLevelValue(estimatedCount)
-      level = getOccupancyLevelFromValue(levelValue)
-    }
-
-    traffic.push({
+    tempHumidity.push({
       pointKey,
       time,
       fullTime,
-      rxRate: Number.isFinite(rxRate) ? rxRate : 0,
-      txRate: Number.isFinite(txRate) ? txRate : 0,
+      temperature: Number.isFinite(temperature) ? temperature : 0,
+      humidity: Number.isFinite(humidity) ? humidity : 0,
     })
 
-    clients.push({
+    lightCo2.push({
       pointKey,
       time,
       fullTime,
-      clients: Number.isFinite(nClients) ? nClients : 0,
-      isNull: isClientsNull,
+      light: Number.isFinite(light) ? light : 0,
+      co2: Number.isFinite(co2) ? co2 : 0,
+    })
+
+    humidityRatio.push({
+      pointKey,
+      time,
+      fullTime,
+      humidityRatio: Number.isFinite(hr) ? hr : 0,
     })
 
     occupancy.push({
       pointKey,
       time,
       fullTime,
-      levelValue,
-      level,
-      estCount: `~${Number.isFinite(estimatedCount) ? estimatedCount : 0} Orang`,
+      occupancyValue: occNum,
+      status,
+      statusLabel: occNum === 1 ? 'Ada Orang' : 'Tidak Ada Orang',
+      confidence: Number.isFinite(confidence) ? confidence : 0,
+      occupiedRoomsCount: record.occupied_rooms_count,
+      totalRoomsCount: record.total_rooms_count,
+      temperature: Number.isFinite(temperature) ? temperature : 0,
+      humidity: Number.isFinite(humidity) ? humidity : 0,
+      light: Number.isFinite(light) ? light : 0,
+      co2: Number.isFinite(co2) ? co2 : 0,
+      humidityRatio: Number.isFinite(hr) ? hr : 0,
     })
   })
 
   return {
-    traffic,
-    clients,
+    tempHumidity,
+    lightCo2,
+    humidityRatio,
     occupancy,
   }
 }
 
-// Get history chart data
 export const getHistoryChart = createServerFn({ method: 'GET' })
   .validator((data: { params?: GetHistoryParams } | undefined) => data)
   .handler(async ({ data }) => {
@@ -247,7 +223,6 @@ export const getHistoryChart = createServerFn({ method: 'GET' })
       const response = await api.get<HistoryChartResponse>('/v1/grafik', {
         params: rawParams
           ? {
-              ap_id: rawParams.ap_id,
               room_id:
                 rawParams.room_id && rawParams.room_id !== 'all'
                   ? rawParams.room_id

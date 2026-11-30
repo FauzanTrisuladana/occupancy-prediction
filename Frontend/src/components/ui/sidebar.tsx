@@ -2,8 +2,8 @@ import * as React from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { cn } from '#/lib/utils'
 
-export type NavItemId = 'dashboard' | 'grafik' | 'alert' | 'ap'
-export type NavRoutePath = '/dashboard' | '/grafik' | '/alert' | '/ap'
+export type NavItemId = 'dashboard' | 'grafik' | 'model' | 'ap'
+export type NavRoutePath = '/dashboard' | '/grafik' | '/model' | '/ap'
 
 export interface NavItem {
   id: NavItemId
@@ -56,8 +56,8 @@ function ChartLineNavIcon({ className }: { className?: string }) {
   return <SvgIcon src="/icons/nav-grafik.svg" className={className} />
 }
 
-function ExclamationMarkNavIcon({ className }: { className?: string }) {
-  return <SvgIcon src="/icons/nav-alert.svg" className={className} />
+function ModelNavIcon({ className }: { className?: string }) {
+  return <SvgIcon src="/icons/nav-model.svg" className={className} />
 }
 
 function WifiNavIcon({ className }: { className?: string }) {
@@ -76,8 +76,8 @@ export const defaultNavItems: NavItem[] = [
     icon: HomeNavIcon,
   },
   { id: 'grafik', label: 'Grafik', href: '/grafik', icon: ChartLineNavIcon },
-  { id: 'alert', label: 'Alert', href: '/alert', icon: ExclamationMarkNavIcon },
-  { id: 'ap', label: 'AP Management', href: '/ap', icon: WifiNavIcon },
+  { id: 'model', label: 'Model', href: '/model', icon: ModelNavIcon },
+  { id: 'ap', label: 'Manajemen Sensor', href: '/ap', icon: WifiNavIcon },
 ]
 
 export function Sidebar({
@@ -176,10 +176,10 @@ export function Sidebar({
             )}
           >
             <span className="font-sans font-bold text-base text-primary-600 leading-tight truncate">
-              Pendeteksi Keramaian
+              Prediksi Okupansi
             </span>
             <span className="font-sans font-medium text-xs text-muted-foreground leading-tight truncate mt-0.5">
-              PLMD · DTEDI SV UGM
+              DTEDI · SV UGM
             </span>
           </div>
         </Link>

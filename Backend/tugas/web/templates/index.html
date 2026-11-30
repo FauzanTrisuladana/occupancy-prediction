@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>Room Occupancy Prediction & Analysis</title>
+
+    <link href="{{ url_for('static', filename='vendor/fontawesome-free/css/all.min.css') }}" rel="stylesheet" type="text/css">
+    <link href="https://fonts.googleapis.com/css?family=Nunito:200,300,400,600,700,800,900" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/sb-admin-2.min.css') }}" rel="stylesheet">
+</head>
+
+<body id="page-top">
+    <div id="wrapper">
+        <ul class="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion" id="accordionSidebar">
+            <a class="sidebar-brand d-flex align-items-center justify-content-center" href="/">
+                <div class="sidebar-brand-icon rotate-n-15">
+                    <i class="fas fa-door-open"></i>
+                </div>
+                <div class="sidebar-brand-text mx-3">Occupancy ML</div>
+            </a>
+
+            <hr class="sidebar-divider my-0">
+
+            <li class="nav-item active">
+                <a class="nav-link" href="/">
+                    <i class="fas fa-fw fa-tachometer-alt"></i>
+                    <span>Dashboard & Prediksi</span>
+                </a>
+            </li>
+
+            <hr class="sidebar-divider">
+            <div class="sidebar-heading">Model & Dataset</div>
+
+            <li class="nav-item">
+                <a class="nav-link" href="#form-prediksi">
+                    <i class="fas fa-fw fa-sliders-h"></i>
+                    <span>Input Sensor</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#evaluasi-model">
+                    <i class="fas fa-fw fa-chart-bar"></i>
+                    <span>Evaluasi 5 Model</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#statistik-fitur">
+                    <i class="fas fa-fw fa-table"></i>
+                    <span>Statistik Fitur</span>
+                </a>
+            </li>
+        </ul>
+
+        <div id="content-wrapper" class="d-flex flex-column">
+            <div id="content">
+                <nav class="navbar navbar-expand navbar-light bg-white topbar mb-4 static-top shadow">
+                    <h5 class="m-0 font-weight-bold text-primary">
+                        Tugas & Analisis Praktikum 10 — Room Occupancy Detection (UTS PPD)
+                    </h5>
+                </nav>
+
+                <div class="container-fluid">
+                    {% if error_messages %}
+                    <div class="alert alert-danger" role="alert">
+                        <strong>Validasi Input Gagal:</strong>
+                        <ul class="mb-0">
+                            {% for err in error_messages %}
+                            <li>{{ err }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    <div class="row">
+                        <div class="col-xl-3 col-md-6 mb-4">
+                            <div class="card border-left-primary shadow h-100 py-2">
+                                <div class="card-body">
+                                    <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Data</div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">{{ summary.dataset.total_rows }} Baris</div>
+                                    <small class="text-muted">Train: {{ summary.dataset.train_rows }} | Test: {{ summary.dataset.test_rows }}</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-3 col-md-6 mb-4">
+                            <div class="card border-left-success shadow h-100 py-2">
+                                <div class="card-body">
+                                    <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Model Terbaik</div>
+                                    <div class="h6 mb-0 font-weight-bold text-gray-800">{{ summary.best_model_name }}</div>
+                                    <small class="text-muted">StandardScaler + Classifier Pipeline</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-3 col-md-6 mb-4">
+                            <div class="card border-left-info shadow h-100 py-2">
+                                <div class="card-body">
+                                    <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Distribusi Kelas</div>
+                                    <div class="h6 mb-0 font-weight-bold text-gray-800">
+                                        0: {{ summary.dataset.class_counts['0'] }} | 1: {{ summary.dataset.class_counts['1'] }}
+                                    </div>
+                                    <small class="text-muted">Missing values: {{ summary.dataset.missing_values }}</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-3 col-md-6 mb-4">
+                            <div class="card border-left-warning shadow h-100 py-2">
+                                <div class="card-body">
+                                    <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Jumlah Fitur</div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">{{ summary.dataset.features|length }} Sensor</div>
+                                    <small class="text-muted">Temp, Humidity, Light, CO2, HumRatio</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-lg-5 mb-4" id="form-prediksi">
+                            <div class="card shadow mb-4">
+                                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                                    <h6 class="m-0 font-weight-bold text-primary">Simulasi Prediksi Occupancy</h6>
+                                    <div>
+                                        <button type="button" class="btn btn-sm btn-outline-success" onclick="fillSample('occupied')">
+                                            Preset Occupied
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="fillSample('not_occupied')">
+                                            Preset Kosong
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <form method="post" action="/predict">
+                                        {% for feat in summary.dataset.features %}
+                                        <div class="form-group">
+                                            <label for="{{ feat }}" class="font-weight-bold">{{ feat }}</label>
+                                            <input
+                                                type="number"
+                                                step="any"
+                                                required
+                                                class="form-control"
+                                                id="{{ feat }}"
+                                                name="{{ feat }}"
+                                                value="{{ default_values[feat] }}"
+                                            >
+                                            <small class="form-text text-muted">
+                                                Rentang dataset: {{ summary.dataset.feature_stats[feat].min }} – {{ summary.dataset.feature_stats[feat].max }}
+                                            </small>
+                                        </div>
+                                        {% endfor %}
+                                        <button type="submit" class="btn btn-primary btn-block">
+                                            <i class="fas fa-magic mr-1"></i> Prediksi Occupancy
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-7 mb-4">
+                            <div class="card shadow mb-4" id="evaluasi-model">
+                                <div class="card-header py-3">
+                                    <h6 class="m-0 font-weight-bold text-primary">Perbandingan Evaluasi 5 Model (Test Set 30%)</h6>
+                                </div>
+                                <div class="card-body table-responsive">
+                                    <table class="table table-bordered table-sm">
+                                        <thead class="thead-light">
+                                            <tr>
+                                                <th>Model</th>
+                                                <th>Accuracy</th>
+                                                <th>Precision</th>
+                                                <th>Recall</th>
+                                                <th>F1-Score</th>
+                                                <th>Confusion Matrix</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for m in summary.models %}
+                                            <tr class="{% if m.name == summary.best_model_name %}table-success font-weight-bold{% endif %}">
+                                                <td>
+                                                    {{ m.name }}
+                                                    {% if m.name == summary.best_model_name %}
+                                                    <span class="badge badge-success ml-1">Terbaik</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td>{{ "%.4f"|format(m.accuracy) }}</td>
+                                                <td>{{ "%.4f"|format(m.precision_macro) }}</td>
+                                                <td>{{ "%.4f"|format(m.recall_macro) }}</td>
+                                                <td>{{ "%.4f"|format(m.f1_macro) }}</td>
+                                                <td><code>{{ m.confusion_matrix }}</code></td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="card shadow mb-4" id="statistik-fitur">
+                                <div class="card-header py-3">
+                                    <h6 class="m-0 font-weight-bold text-primary">Statistik Deskriptif Fitur Dataset</h6>
+                                </div>
+                                <div class="card-body table-responsive">
+                                    <table class="table table-bordered table-sm">
+                                        <thead class="thead-light">
+                                            <tr>
+                                                <th>Fitur</th>
+                                                <th>Min</th>
+                                                <th>Mean</th>
+                                                <th>Max</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for feat, st in summary.dataset.feature_stats.items() %}
+                                            <tr>
+                                                <td class="font-weight-bold">{{ feat }}</td>
+                                                <td>{{ st.min }}</td>
+                                                <td>{{ st.mean }}</td>
+                                                <td>{{ st.max }}</td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="sticky-footer bg-white">
+                <div class="container my-auto">
+                    <div class="copyright text-center my-auto">
+                        <span>Praktikum Penambangan Data — Pertemuan 10 (Flask Deployment)</span>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <script>
+        const SAMPLE_CASES = {{ summary.sample_cases | tojson }};
+        function fillSample(kind) {
+            const sample = SAMPLE_CASES[kind];
+            if (!sample) return;
+            for (const [key, val] of Object.entries(sample)) {
+                const input = document.getElementById(key);
+                if (input) input.value = val;
+            }
+        }
+    </script>
+    <script src="{{ url_for('static', filename='vendor/jquery/jquery.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/sb-admin-2.min.js') }}"></script>
+</body>
+
+</html>
