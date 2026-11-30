@@ -40,16 +40,38 @@ def get_database_url() -> str:
     if explicit_url:
         return explicit_url
 
-    mysql_host = os.environ.get("MYSQL_HOST", "mysql").strip()
-    mysql_port = os.environ.get("MYSQL_PORT", "3306").strip()
-    mysql_db = os.environ.get("MYSQL_DATABASE", "occupancy_db").strip()
-    mysql_user = os.environ.get("MYSQL_USER", "occupancy_user").strip()
-    mysql_password = os.environ.get("MYSQL_PASSWORD", "occupancy_pass").strip()
+    db_host = (
+        os.environ.get("DB_HOST")
+        or os.environ.get("MYSQL_HOST")
+        or "occupancy-mysql"
+    ).strip()
+    db_port = (
+        os.environ.get("DB_PORT")
+        or os.environ.get("MYSQL_PORT")
+        or "3306"
+    ).strip()
+    db_name = (
+        os.environ.get("DB_DATABASE")
+        or os.environ.get("MYSQL_DATABASE")
+        or "occupancy_db"
+    ).strip()
+    db_user = (
+        os.environ.get("DB_USERNAME")
+        or os.environ.get("MYSQL_USER")
+        or "root"
+    ).strip()
+    db_password = (
+        os.environ.get("DB_PASSWORD")
+        if "DB_PASSWORD" in os.environ
+        else os.environ.get("MYSQL_PASSWORD", "")
+    ).strip()
 
-    return (
-        f"mysql+pymysql://{quote_plus(mysql_user)}:{quote_plus(mysql_password)}"
-        f"@{mysql_host}:{mysql_port}/{mysql_db}?charset=utf8mb4"
+    auth = (
+        f"{quote_plus(db_user)}:{quote_plus(db_password)}"
+        if db_password
+        else quote_plus(db_user)
     )
+    return f"mysql+pymysql://{auth}@{db_host}:{db_port}/{db_name}?charset=utf8mb4"
 
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "occupancy-prediction-secret-key-change-in-vps")
