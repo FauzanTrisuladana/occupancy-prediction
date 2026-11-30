@@ -29,8 +29,6 @@ services:
     env_file:
       - path: .env
         required: false
-    volumes:
-      - ./phpmyadmin.config.user.inc.php:/etc/phpmyadmin/config.user.inc.php:ro,Z
     expose:
       - "80"
     depends_on:
