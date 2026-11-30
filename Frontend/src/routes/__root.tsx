@@ -27,7 +27,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'PLMD · Sistem Prediksi Okupansi Ruangan',
+        title: 'PPD · Sistem Prediksi Okupansi Ruangan',
       },
     ],
     links: [
