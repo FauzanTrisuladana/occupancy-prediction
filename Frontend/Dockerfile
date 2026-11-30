@@ -22,9 +22,9 @@ RUN addgroup --system --gid 1001 nodejs && \
 COPY --from=builder --chown=nitrojs:nodejs /app/.output ./.output
 
 USER nitrojs
-EXPOSE 3000
+EXPOSE 3009
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD ["node", "-e", "fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+  CMD ["node", "-e", "fetch('http://127.0.0.1:3009/login').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
 
 CMD ["node", ".output/server/index.mjs"]

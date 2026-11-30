@@ -236,7 +236,7 @@ def main() -> None:
 
     default_csv = Path(__file__).resolve().parent / "data" / "ocupancy_dataset.csv"
     csv_path = Path(os.environ.get("DATASET_PATH", str(default_csv)))
-    backend_url = os.environ.get("BACKEND_URL", "http://backend:8000").strip()
+    backend_url = os.environ.get("BACKEND_URL", "http://occupancy-backend:8009").strip()
     if backend_url.endswith("/api/v1/ingest"):
         backend_url = backend_url[: -len("/api/v1/ingest")]
 

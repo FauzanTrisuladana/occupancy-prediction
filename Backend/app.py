@@ -738,7 +738,7 @@ def create_app(db_url: str | None = None) -> Flask:
 
 if __name__ == "__main__":
     application = create_app()
-    port = int(os.environ.get("PORT", 8000))
+    port = int(os.environ.get("PORT", 8009))
     application.run(host="0.0.0.0", port=port, debug=False)
 else:
     app = create_app() if os.environ.get("SKIP_APP_AUTOINIT") != "1" else None

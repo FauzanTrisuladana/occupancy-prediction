@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 export const env = createEnv({
   server: {
-    SERVER_URL: z.string().url().default('http://localhost:8000'),
+    SERVER_URL: z.string().url().default('http://localhost:8009'),
   },
 
   /**

@@ -12,7 +12,7 @@ let pingTimer: ReturnType<typeof setInterval> | null = null
 function getBackendWsUrl(): string {
   const rawBase =
     (typeof process !== 'undefined' ? process.env.SERVER_URL : undefined) ||
-    'http://occupancy-backend:8000'
+    'http://occupancy-backend:8009'
   const cleanBase = rawBase.replace(/\/+$/, '').replace(/\/api$/, '')
   const wsBase = cleanBase
     .replace(/^https:\/\//, 'wss://')
