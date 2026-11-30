@@ -53,6 +53,8 @@ services:
       mysql:
         condition: service_healthy
     environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       MYSQL_DATABASE: ${MYSQL_DATABASE:-occupancy_db}
@@ -67,7 +69,7 @@ services:
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      test: ["CMD", "/opt/venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -85,6 +87,8 @@ services:
       backend:
         condition: service_healthy
     environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
       BACKEND_URL: ${BACKEND_INTERNAL_URL:-http://backend:8000}
       INTERVAL_SECONDS: ${INTERVAL_SECONDS:-30}
       SYNC_ROOMS_FROM_BACKEND: ${SYNC_ROOMS_FROM_BACKEND:-true}
@@ -97,9 +101,6 @@ services:
     build:
       context: ./Frontend
       dockerfile: Dockerfile
-      args:
-        VITE_APP_TITLE: ${VITE_APP_TITLE:-PLMD · Sistem Prediksi Okupansi Ruangan}
-        VITE_ENV: ${VITE_ENV:-production}
     container_name: occupancy-frontend
     restart: always
     depends_on:
