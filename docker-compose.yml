@@ -30,8 +30,8 @@ services:
         condition: service_healthy
     env_file:
       - .env
-    ports:
-      - "${PMA_HOST_PORT}:80"
+    expose:
+      - "80"
     networks:
       - occupancy_net
 
@@ -46,8 +46,8 @@ services:
         condition: service_healthy
     env_file:
       - .env
-    ports:
-      - "${BACKEND_PORT}:8000"
+    expose:
+      - "8000"
     healthcheck:
       test: ["CMD", "/opt/venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
       interval: 15s
