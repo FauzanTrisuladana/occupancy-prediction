@@ -5,7 +5,7 @@ import json
 import time
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from werkzeug.security import generate_password_hash
@@ -16,7 +16,7 @@ from config import (
     DEFAULT_ADMIN_PASSWORD,
     MONITORED_ROOMS,
 )
-from db import Base, ModelMetadata, Room, SensorReading, User, now_local_naive
+from db import Base, ModelMetadata, Room, User, now_local_naive
 from ml_service import OccupancyMLService
 
 
@@ -61,9 +61,9 @@ def seed_initial_data(session: Session, ml_service: OccupancyMLService) -> None:
             session.add(
                 Room(
                     room_id=room_id,
-                    connection_status="ONLINE",
-                    poll_ok=True,
-                    last_poll_at=now,
+                    connection_status="UNKNOWN",
+                    poll_ok=False,
+                    last_poll_at=None,
                 )
             )
 
@@ -110,47 +110,5 @@ def seed_initial_data(session: Session, ml_service: OccupancyMLService) -> None:
                 is_active=True,
             )
         )
-
-    # 4. Initial baseline reading per monitored room if empty
-    reading_count = session.execute(select(func.count(SensorReading.id))).scalar_one()
-    if reading_count == 0:
-        sample_cases = summary.get("sample_cases", {})
-        occupied_sample = sample_cases.get(
-            "occupied",
-            {
-                "Temperature": 23.7,
-                "Humidity": 26.272,
-                "Light": 585.2,
-                "CO2": 749.2,
-                "HumidityRatio": 0.004764,
-            },
-        )
-        empty_sample = sample_cases.get(
-            "not_occupied",
-            {
-                "Temperature": 20.6,
-                "Humidity": 24.5,
-                "Light": 0.0,
-                "CO2": 445.0,
-                "HumidityRatio": 0.00368,
-            },
-        )
-
-        for idx, room_id in enumerate(MONITORED_ROOMS):
-            sample = occupied_sample if idx % 3 == 0 else empty_sample
-            pred = ml_service.predict(sample)
-            session.add(
-                SensorReading(
-                    room_id=room_id,
-                    temperature=float(sample["Temperature"]),
-                    humidity=float(sample["Humidity"]),
-                    light=float(sample["Light"]),
-                    co2=float(sample["CO2"]),
-                    humidity_ratio=float(sample["HumidityRatio"]),
-                    occupancy=pred["occupancy"],
-                    confidence=pred["confidence"],
-                    recorded_at=now,
-                )
-            )
 
     session.commit()

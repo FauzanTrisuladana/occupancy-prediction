@@ -159,9 +159,6 @@ def main() -> None:
         col: round(float(corr_series[col]), 6) for col in FEATURE_COLUMNS
     }
 
-    occupied_row = df[df["Occupancy"] == 1].iloc[0]
-    empty_row = df[df["Occupancy"] == 0].iloc[0]
-
     deployed_at = datetime.now(ZoneInfo("Asia/Jakarta")).strftime("%Y-%m-%d %H:%M:%S WIB")
 
     summary_payload = {
@@ -180,10 +177,6 @@ def main() -> None:
         },
         "best_model_name": best_name,
         "models": results,
-        "sample_cases": {
-            "occupied": {col: float(occupied_row[col]) for col in FEATURE_COLUMNS},
-            "not_occupied": {col: float(empty_row[col]) for col in FEATURE_COLUMNS},
-        },
     }
 
     summary_path.write_text(json.dumps(summary_payload, indent=2), encoding="utf-8")

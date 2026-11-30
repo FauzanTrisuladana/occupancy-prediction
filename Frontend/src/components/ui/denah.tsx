@@ -672,15 +672,11 @@ export function Denah({
 }: DenahProps) {
   const [showKosong, setShowKosong] = React.useState(initialShowKosong)
 
-  const activeApCount = DENAH_ROOMS.filter(
-    (r) => roomStatuses[r.id] !== undefined,
-  ).length
+  const activeApCount = DENAH_ROOMS.filter((r) => r.hasAp).length
   const staticRoomCount = DENAH_ROOMS.length - activeApCount
 
   const selectedRoomObj = DENAH_ROOMS.find((r) => r.id === selectedRoom)
-  const selectedHasAp = selectedRoomObj
-    ? roomStatuses[selectedRoomObj.id] !== undefined
-    : false
+  const selectedHasAp = Boolean(selectedRoomObj?.hasAp)
   const selectedKosongObj = DENAH_KOSONG_AREAS.find(
     (k) => k.id === selectedRoom,
   )
@@ -764,12 +760,16 @@ export function Denah({
             {selectedRoomObj ? (
               selectedHasAp ? (
                 <>
-                  {roomStatuses[selectedRoomObj.id] && (
+                  {roomStatuses[selectedRoomObj.id] ? (
                     <StatusLevel
                       status={roomStatuses[selectedRoomObj.id]!}
                       size="sm"
                       showDot
                     />
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-neutral-n20 text-neutral-n600 dark:bg-neutral-n700 dark:text-neutral-n300 border border-neutral-n40 dark:border-neutral-n600">
+                      Menunggu Data Simulator
+                    </span>
                   )}
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary-50 text-primary-700 dark:bg-primary-950 dark:text-primary-300 border border-primary-200 dark:border-primary-800">
                     <Cpu className="w-3 h-3" />
@@ -857,7 +857,7 @@ export function Denah({
           {/* 2. LAYER 51 RUANGAN (Dengan Jarak/Gap 10px Seragam di Semua Sisi) */}
           {DENAH_ROOMS.map((room) => {
             const status = roomStatuses[room.id]
-            const hasAp = status !== undefined
+            const hasAp = room.hasAp
             const isSelected = selectedRoom === room.id
             const style = status ? statusStyles[status] : null
 
@@ -874,7 +874,7 @@ export function Denah({
                 onClick={() => onSelectRoom?.(room.id)}
                 title={
                   hasAp
-                    ? `${room.name} · Sensor Terpasang (${style?.label})`
+                    ? `${room.name} · Sensor Terpasang (${style?.label ?? 'Menunggu Data Simulator'})`
                     : `${room.name} · Ruangan Statis (Tanpa Sensor)`
                 }
                 style={{
@@ -909,6 +909,13 @@ export function Denah({
                     )}
                   >
                     {style.label}
+                  </span>
+                )}
+
+                {/* Waiting badge when simulator hasn't pushed data yet */}
+                {hasAp && !style && (
+                  <span className="inline-block max-w-full text-[8px] md:text-[9px] font-semibold px-1.5 py-0.5 rounded-xs tracking-tight mt-1 leading-tight bg-neutral-n20 dark:bg-neutral-n700 text-neutral-n600 dark:text-neutral-n300 border border-neutral-n40 dark:border-neutral-n600">
+                    Menunggu Data
                   </span>
                 )}
 

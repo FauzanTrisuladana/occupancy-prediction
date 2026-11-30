@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteImport } from './routes/_dashboard'
-import { Route as DesainRouteImport } from './routes/desain'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as DashboardDashboardRouteImport } from './routes/_dashboard/dashboard'
@@ -25,11 +24,6 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
   id: '/_dashboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DesainRoute = DesainRouteImport.update({
-  id: '/desain',
-  path: '/desain',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -60,7 +54,6 @@ const DashboardModelRoute = DashboardModelRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/desain': typeof DesainRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/dashboard': typeof DashboardDashboardRoute
@@ -69,7 +62,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/desain': typeof DesainRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/dashboard': typeof DashboardDashboardRoute
@@ -80,7 +72,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_dashboard': typeof DashboardRouteWithChildren
-  '/desain': typeof DesainRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/_dashboard/dashboard': typeof DashboardDashboardRoute
@@ -89,28 +80,13 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/desain'
-    | '/login'
-    | '/register'
-    | '/dashboard'
-    | '/grafik'
-    | '/model'
+  fullPaths: '/' | '/login' | '/register' | '/dashboard' | '/grafik' | '/model'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/desain'
-    | '/login'
-    | '/register'
-    | '/dashboard'
-    | '/grafik'
-    | '/model'
+  to: '/' | '/login' | '/register' | '/dashboard' | '/grafik' | '/model'
   id:
     | '__root__'
     | '/'
     | '/_dashboard'
-    | '/desain'
     | '/login'
     | '/register'
     | '/_dashboard/dashboard'
@@ -121,7 +97,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRouteWithChildren
-  DesainRoute: typeof DesainRoute
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
 }
@@ -140,13 +115,6 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof DashboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/desain': {
-      id: '/desain'
-      path: '/desain'
-      fullPath: '/desain'
-      preLoaderRoute: typeof DesainRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -206,7 +174,6 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRouteWithChildren,
-  DesainRoute: DesainRoute,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
 }

@@ -30,8 +30,8 @@ CREATE TABLE IF NOT EXISTS `users` (
 CREATE TABLE IF NOT EXISTS `rooms` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `room_id` VARCHAR(50) NOT NULL,
-  `connection_status` VARCHAR(20) NOT NULL DEFAULT 'ONLINE',
-  `poll_ok` TINYINT(1) NOT NULL DEFAULT 1,
+  `connection_status` VARCHAR(20) NOT NULL DEFAULT 'UNKNOWN',
+  `poll_ok` TINYINT(1) NOT NULL DEFAULT 0,
   `last_poll_at` DATETIME NULL DEFAULT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -84,17 +84,17 @@ CREATE TABLE IF NOT EXISTS `model_metadata` (
 
 -- ----------------------------------------------------------------------------
 -- Seed awal 10 ruangan termonitor Lantai 2 DTEDI SV UGM
--- (Akun admin default & metadata model aktif diisi otomatis saat Backend start)
+-- (Akun admin default, metadata model aktif, serta data sensor diisi oleh Backend/Simulator)
 -- ----------------------------------------------------------------------------
 INSERT IGNORE INTO `rooms` (`room_id`, `connection_status`, `poll_ok`)
 VALUES
-  ('CM201', 'ONLINE', 1),
-  ('CU204', 'ONLINE', 1),
-  ('CU205', 'ONLINE', 1),
-  ('CU206', 'ONLINE', 1),
-  ('CU207', 'ONLINE', 1),
-  ('CU208', 'ONLINE', 1),
-  ('HU206', 'ONLINE', 1),
-  ('HU207', 'ONLINE', 1),
-  ('HU208', 'ONLINE', 1),
-  ('HU209', 'ONLINE', 1);
+  ('CM201', 'UNKNOWN', 0),
+  ('CU204', 'UNKNOWN', 0),
+  ('CU205', 'UNKNOWN', 0),
+  ('CU206', 'UNKNOWN', 0),
+  ('CU207', 'UNKNOWN', 0),
+  ('CU208', 'UNKNOWN', 0),
+  ('HU206', 'UNKNOWN', 0),
+  ('HU207', 'UNKNOWN', 0),
+  ('HU208', 'UNKNOWN', 0),
+  ('HU209', 'UNKNOWN', 0);

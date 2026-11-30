@@ -38,7 +38,13 @@ function DashboardPage() {
   const roomStatuses = useMemo(() => {
     const statuses: Record<string, StatusLevelType | undefined> = {}
     overviewRooms.forEach((room) => {
-      statuses[room.room_id] = normalizeOccupancyStatus(room.occupancy)
+      if (
+        room.last_sync !== null &&
+        room.occupancy !== null &&
+        (room.level === 'OCCUPIED' || room.level === 'EMPTY')
+      ) {
+        statuses[room.room_id] = normalizeOccupancyStatus(room.occupancy)
+      }
     })
     return statuses
   }, [overviewRooms])
@@ -50,12 +56,24 @@ function DashboardPage() {
   const occupiedCount = useMemo(
     () =>
       overviewRooms.filter(
-        (room) => normalizeOccupancyStatus(room.occupancy) === 'occupied',
+        (room) =>
+          room.last_sync !== null &&
+          room.occupancy !== null &&
+          normalizeOccupancyStatus(room.occupancy) === 'occupied',
       ).length,
     [overviewRooms],
   )
 
-  const emptyCount = overviewRooms.length - occupiedCount
+  const emptyCount = useMemo(
+    () =>
+      overviewRooms.filter(
+        (room) =>
+          room.last_sync !== null &&
+          room.occupancy !== null &&
+          normalizeOccupancyStatus(room.occupancy) === 'empty',
+      ).length,
+    [overviewRooms],
+  )
 
   const handleSelectRoom = (roomId: string) => {
     setSelectedRoomId(roomId)

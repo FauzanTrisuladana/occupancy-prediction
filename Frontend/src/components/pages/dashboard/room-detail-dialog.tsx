@@ -4,6 +4,7 @@ import { useServerFn } from '@tanstack/react-start'
 import {
   AlertCircle,
   Building2,
+  Clock,
   Info,
   MapPin,
   RefreshCw,
@@ -91,7 +92,8 @@ export function RoomDetailDialog({
   const liveData = liveResult?.success ? liveResult.data : null
 
   useEffect(() => {
-    if (!liveData || !roomId) return
+    if (!liveData || !liveData.metrics || !roomId) return
+    const liveMetrics = liveData.metrics
 
     queryClient.setQueryData<DashboardOverviewResponse>(
       ['dashboard-overview'],
@@ -114,11 +116,11 @@ export function RoomDetailDialog({
             level: liveData.level,
             status_label: liveData.status_label,
             confidence: liveData.confidence ?? room.confidence,
-            temperature: liveData.metrics.temperature,
-            humidity: liveData.metrics.humidity,
-            light: liveData.metrics.light,
-            co2: liveData.metrics.co2,
-            humidity_ratio: liveData.metrics.humidity_ratio,
+            temperature: liveMetrics.temperature,
+            humidity: liveMetrics.humidity,
+            light: liveMetrics.light,
+            co2: liveMetrics.co2,
+            humidity_ratio: liveMetrics.humidity_ratio,
             last_sync: liveData.last_sync ?? room.last_sync,
           }
         })
@@ -139,7 +141,8 @@ export function RoomDetailDialog({
   }, [liveData, roomId, queryClient])
 
   const metrics = useMemo<Array<MetricItem>>(() => {
-    if (!liveData) return []
+    if (!liveData || !liveData.metrics) return []
+    const liveMetrics = liveData.metrics
 
     const syncDateTime = formatApiDateTime(liveData.last_sync)
     const syncTime = extractApiTime(liveData.last_sync)
@@ -178,63 +181,63 @@ export function RoomDetailDialog({
     )
 
     if (hasNewerLiveSync) {
-      tempPoints.push({ time: syncTime, value: liveData.metrics.temperature })
-      humPoints.push({ time: syncTime, value: liveData.metrics.humidity })
-      lightPoints.push({ time: syncTime, value: liveData.metrics.light })
-      co2Points.push({ time: syncTime, value: liveData.metrics.co2 })
-      hrPoints.push({ time: syncTime, value: liveData.metrics.humidity_ratio })
+      tempPoints.push({ time: syncTime, value: liveMetrics.temperature })
+      humPoints.push({ time: syncTime, value: liveMetrics.humidity })
+      lightPoints.push({ time: syncTime, value: liveMetrics.light })
+      co2Points.push({ time: syncTime, value: liveMetrics.co2 })
+      hrPoints.push({ time: syncTime, value: liveMetrics.humidity_ratio })
     }
 
     return [
       {
         label: 'Temperature',
-        value: liveData.metrics.temperature.toFixed(2),
+        value: liveMetrics.temperature.toFixed(2),
         unit: '°C',
         color: 'orange',
         trend:
           tempPoints.length >= 2
             ? tempPoints
-            : buildFlatTrend(liveData.metrics.temperature, syncTime),
+            : buildFlatTrend(liveMetrics.temperature, syncTime),
       },
       {
         label: 'Humidity',
-        value: liveData.metrics.humidity.toFixed(2),
+        value: liveMetrics.humidity.toFixed(2),
         unit: '%',
         color: 'blue',
         trend:
           humPoints.length >= 2
             ? humPoints
-            : buildFlatTrend(liveData.metrics.humidity, syncTime),
+            : buildFlatTrend(liveMetrics.humidity, syncTime),
       },
       {
         label: 'Light',
-        value: liveData.metrics.light.toFixed(1),
+        value: liveMetrics.light.toFixed(1),
         unit: 'Lux',
         color: 'teal',
         trend:
           lightPoints.length >= 2
             ? lightPoints
-            : buildFlatTrend(liveData.metrics.light, syncTime),
+            : buildFlatTrend(liveMetrics.light, syncTime),
       },
       {
         label: 'CO2',
-        value: liveData.metrics.co2.toFixed(1),
+        value: liveMetrics.co2.toFixed(1),
         unit: 'ppm',
         color: 'rose',
         trend:
           co2Points.length >= 2
             ? co2Points
-            : buildFlatTrend(liveData.metrics.co2, syncTime),
+            : buildFlatTrend(liveMetrics.co2, syncTime),
       },
       {
         label: 'Humidity Ratio',
-        value: liveData.metrics.humidity_ratio.toFixed(5),
+        value: liveMetrics.humidity_ratio.toFixed(5),
         unit: 'kg/kg',
         color: 'purple',
         trend:
           hrPoints.length >= 2
             ? hrPoints
-            : buildFlatTrend(liveData.metrics.humidity_ratio, syncTime),
+            : buildFlatTrend(liveMetrics.humidity_ratio, syncTime),
       },
     ]
   }, [liveData, roomHistoryQuery.data])
@@ -333,14 +336,14 @@ export function RoomDetailDialog({
                 <span>Coba Lagi</span>
               </button>
             </div>
-          ) : liveData ? (
+          ) : liveData && liveData.metrics ? (
             <MetricsGrid
               roomName={liveData.room_id}
               statusLevel={normalizeOccupancyStatus(liveData.occupancy)}
               confidence={
-                liveData.confidence !== undefined
+                typeof liveData.confidence === 'number'
                   ? `${liveData.confidence}%`
-                  : liveData.accuracy_percent !== undefined
+                  : typeof liveData.accuracy_percent === 'number'
                     ? `${liveData.accuracy_percent}%`
                     : undefined
               }
@@ -352,6 +355,36 @@ export function RoomDetailDialog({
               metrics={metrics}
               className="max-w-none shadow-none border-0 p-0 bg-transparent"
             />
+          ) : liveData ? (
+            <div className="space-y-4 py-2">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl bg-primary-50 dark:bg-primary-950/40 flex items-center justify-center text-primary-600 dark:text-primary-400 shrink-0">
+                  <Clock className="w-6 h-6" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-lg text-neutral-n900 dark:text-neutral-n10">
+                    {liveData.room_id}
+                  </h4>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-neutral-n20 dark:bg-neutral-n700 text-tiny-semibold text-neutral-n600 dark:text-neutral-n300 mt-0.5">
+                    Menunggu Data Simulator
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-neutral-n10 dark:bg-neutral-n700/60 border border-neutral-n30 dark:border-neutral-n600 text-small-normal text-neutral-n600 dark:text-neutral-n300 space-y-2">
+                <div className="flex items-center gap-2 font-semibold text-neutral-n800 dark:text-neutral-n100">
+                  <Info className="w-4 h-4 text-primary-600" />
+                  <span>Belum Ada Pembacaan Sensor</span>
+                </div>
+                <p>
+                  Ruangan {liveData.room_id} ({location.fullLabel}) belum
+                  menerima data dari service Simulator. Data fitur lingkungan
+                  dan prediksi okupansi akan tampil secara otomatis melalui
+                  WebSocket setelah Simulator mengirim siklus pertama (setiap 30
+                  detik).
+                </p>
+              </div>
+            </div>
           ) : (
             <div className="space-y-4 py-2">
               <div className="flex items-center gap-3">

@@ -439,14 +439,13 @@ def create_app(db_url: str | None = None) -> Flask:
                         }
                     )
                 else:
-                    empty_count += 1
                     room_items.append(
                         {
                             "room_id": room.room_id,
-                            "occupancy": 0,
-                            "level": "EMPTY",
-                            "status_label": "Tidak Ada Orang",
-                            "confidence": 0.0,
+                            "occupancy": None,
+                            "level": "UNKNOWN",
+                            "status_label": "Menunggu Data Simulator",
+                            "confidence": None,
                             "last_sync": None,
                             "poll_ok": room.poll_ok,
                             "connection_status": room.connection_status,
@@ -459,7 +458,7 @@ def create_app(db_url: str | None = None) -> Flask:
             sync_str = (
                 latest_sync.strftime("%Y-%m-%d %H:%M:%S")
                 if latest_sync
-                else now_local_naive().strftime("%Y-%m-%d %H:%M:%S")
+                else None
             )
             return jsonify(
                 {
@@ -504,27 +503,21 @@ def create_app(db_url: str | None = None) -> Flask:
                 return jsonify(
                     {
                         "success": True,
-                        "message": "Menunggu data sensor pertama.",
+                        "message": "Menunggu data pertama dari simulator.",
                         "data": {
                             "room_id": room.room_id,
                             "last_sync": None,
-                            "occupancy": 0,
-                            "level": "EMPTY",
-                            "status_label": "Tidak Ada Orang",
-                            "confidence": 0.0,
-                            "accuracy_percent": 0.0,
+                            "occupancy": None,
+                            "level": "UNKNOWN",
+                            "status_label": "Menunggu Data Simulator",
+                            "confidence": None,
+                            "accuracy_percent": None,
                             "poll_ok": room.poll_ok,
                             "connection_status": room.connection_status,
                             "last_poll_at": room.last_poll_at.strftime("%Y-%m-%d %H:%M:%S")
                             if room.last_poll_at
                             else None,
-                            "metrics": {
-                                "temperature": 0.0,
-                                "humidity": 0.0,
-                                "light": 0.0,
-                                "co2": 0.0,
-                                "humidity_ratio": 0.0,
-                            },
+                            "metrics": None,
                         },
                     }
                 )

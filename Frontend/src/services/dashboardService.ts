@@ -9,7 +9,7 @@ export type SensorConnectionStatus = 'ONLINE' | 'OFFLINE' | 'UNKNOWN'
 
 export type OverviewRoomRecord = {
   room_id: string
-  occupancy: number
+  occupancy: number | null
   level: ApiOccupancyLevel
   status_label: string
   confidence?: number | string | null
@@ -62,15 +62,15 @@ export type RoomLiveMetrics = {
 export type RoomLiveDetailData = {
   room_id: string
   last_sync: string | null
-  occupancy: number
+  occupancy: number | null
   level: ApiOccupancyLevel
   status_label: string
-  confidence?: number
-  accuracy_percent?: number
+  confidence?: number | null
+  accuracy_percent?: number | null
   poll_ok?: boolean | null
   connection_status?: SensorConnectionStatus
   last_poll_at?: string | null
-  metrics: RoomLiveMetrics
+  metrics: RoomLiveMetrics | null
 }
 
 export type RoomLiveDetailApiPayload = {
@@ -138,10 +138,19 @@ export const getDashboardOverview = createServerFn({ method: 'GET' }).handler(
       const occupiedCount =
         response.data.occupied_rooms ??
         normalizedRooms.filter(
-          (r) => r.occupancy === 1 || r.level.toUpperCase() === 'OCCUPIED',
+          (r) =>
+            r.last_sync !== null &&
+            r.occupancy !== null &&
+            (r.occupancy === 1 || r.level.toUpperCase() === 'OCCUPIED'),
         ).length
       const emptyCount =
-        response.data.empty_rooms ?? normalizedRooms.length - occupiedCount
+        response.data.empty_rooms ??
+        normalizedRooms.filter(
+          (r) =>
+            r.last_sync !== null &&
+            r.occupancy !== null &&
+            (r.occupancy === 0 || r.level.toUpperCase() === 'EMPTY'),
+        ).length
 
       return {
         success: response.data.success,
@@ -170,16 +179,16 @@ export const getRoomLiveDetail = createServerFn({ method: 'GET' })
       const payload = response.data
       const detailData: RoomLiveDetailData | undefined =
         payload.data ??
-        (payload.room_id && payload.metrics
+        (payload.room_id
           ? {
               room_id: payload.room_id,
               last_sync: payload.last_sync ?? null,
-              occupancy: payload.occupancy ?? 0,
-              level: payload.level ?? 'EMPTY',
-              status_label: payload.status_label ?? 'Tidak Ada Orang',
-              confidence: payload.confidence,
-              accuracy_percent: payload.accuracy_percent,
-              metrics: payload.metrics,
+              occupancy: payload.occupancy ?? null,
+              level: payload.level ?? 'UNKNOWN',
+              status_label: payload.status_label ?? 'Menunggu Data Simulator',
+              confidence: payload.confidence ?? null,
+              accuracy_percent: payload.accuracy_percent ?? null,
+              metrics: payload.metrics ?? null,
             }
           : undefined)
 
