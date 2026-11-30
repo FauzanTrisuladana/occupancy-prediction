@@ -83,19 +83,18 @@ CREATE TABLE IF NOT EXISTS `model_metadata` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- Seed awal 11 ruangan termonitor Lantai 2 DTEDI SV UGM
+-- Seed awal 10 ruangan termonitor Lantai 2 DTEDI SV UGM
 -- (Akun admin default & metadata model aktif diisi otomatis saat Backend start)
 -- ----------------------------------------------------------------------------
 INSERT IGNORE INTO `rooms` (`room_id`, `connection_status`, `poll_ok`)
 VALUES
-  ('CM201',  'ONLINE', 1),
-  ('CU204',  'ONLINE', 1),
-  ('CU205',  'ONLINE', 1),
-  ('CU206',  'ONLINE', 1),
-  ('CU207',  'ONLINE', 1),
-  ('CU208',  'ONLINE', 1),
-  ('HU202A', 'ONLINE', 1),
-  ('HU206',  'ONLINE', 1),
-  ('HU207',  'ONLINE', 1),
-  ('HU208',  'ONLINE', 1),
-  ('HU209',  'ONLINE', 1);
+  ('CM201', 'ONLINE', 1),
+  ('CU204', 'ONLINE', 1),
+  ('CU205', 'ONLINE', 1),
+  ('CU206', 'ONLINE', 1),
+  ('CU207', 'ONLINE', 1),
+  ('CU208', 'ONLINE', 1),
+  ('HU206', 'ONLINE', 1),
+  ('HU207', 'ONLINE', 1),
+  ('HU208', 'ONLINE', 1),
+  ('HU209', 'ONLINE', 1);

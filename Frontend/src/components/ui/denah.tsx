@@ -13,8 +13,8 @@ export const CANVAS_HEIGHT = 1200
 export const DENAH_GAP = 10
 
 /**
- * 11 Ruangan yang terpasang Access Point (AP) dan dapat dideteksi keramaiannya.
- * Ruangan selain 11 ini tidak memiliki AP sehingga berstatus statis abu-abu (neutral-n40 / #DEDEDE).
+ * 10 Ruangan yang terpasang sensor lingkungan dan diprediksi okupansinya.
+ * Ruangan selain 10 ini tidak memiliki sensor sehingga berstatus statis abu-abu (neutral-n40 / #DEDEDE).
  */
 export const MONITORED_ROOM_IDS = [
   'CM201',
@@ -23,7 +23,6 @@ export const MONITORED_ROOM_IDS = [
   'CU206',
   'CU207',
   'CU208',
-  'HU202A',
   'HU206',
   'HU207',
   'HU208',

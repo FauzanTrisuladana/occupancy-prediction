@@ -27,7 +27,6 @@ MONITORED_ROOMS: list[str] = [
     "CU206",
     "CU207",
     "CU208",
-    "HU202A",
     "HU206",
     "HU207",
     "HU208",

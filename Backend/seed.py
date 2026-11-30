@@ -37,7 +37,7 @@ def wait_for_database(engine, max_retries: int = 30, delay_seconds: float = 2.0)
 
 
 def seed_initial_data(session: Session, ml_service: OccupancyMLService) -> None:
-    """Seed default user, 11 monitored rooms, model metadata, and initial sensor readings."""
+    """Seed default user, 10 monitored rooms, model metadata, and initial sensor readings."""
     # 1. Default admin user
     existing_user = session.execute(
         select(User).where(User.email == DEFAULT_ADMIN_EMAIL)
@@ -51,7 +51,7 @@ def seed_initial_data(session: Session, ml_service: OccupancyMLService) -> None:
             )
         )
 
-    # 2. 11 monitored rooms on Floor 2 DTEDI SV UGM
+    # 2. 10 monitored rooms on Floor 2 DTEDI SV UGM
     existing_rooms = {
         r.room_id: r for r in session.execute(select(Room)).scalars().all()
     }

@@ -22,7 +22,6 @@ DEFAULT_ROOMS = [
     "CU206",
     "CU207",
     "CU208",
-    "HU202A",
     "HU206",
     "HU207",
     "HU208",
@@ -141,7 +140,7 @@ class DatasetSampler:
 
 
 def resolve_rooms(backend_base_url: str, fallback_rooms: list[str]) -> list[str]:
-    """Fetch active monitored room IDs from Backend overview, falling back to the 11 standard rooms."""
+    """Fetch active monitored room IDs from Backend overview, falling back to the 10 standard rooms."""
     sync_enabled = os.environ.get("SYNC_ROOMS_FROM_BACKEND", "true").lower() in ("1", "true", "yes")
     if not sync_enabled:
         return fallback_rooms

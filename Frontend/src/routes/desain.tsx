@@ -707,7 +707,7 @@ function DesainPage() {
                   </div>
                   <div className="pt-2">
                     <span className="text-tiny-medium text-muted-foreground block mb-2">
-                      Pilih salah satu dari 11 ruangan terpasang AP:
+                      Pilih salah satu dari 10 ruangan terpasang sensor:
                     </span>
                     <div className="flex flex-wrap justify-center gap-1.5">
                       {MONITORED_ROOM_IDS.map((rId) => (
@@ -727,9 +727,9 @@ function DesainPage() {
             </div>
 
             <div className="text-tiny-normal text-muted-foreground">
-              💡 Hanya 11 ruangan yang memiliki Access Point (CM201,
-              CU204–CU208, HU202A, HU206–HU209). Klik ruangan pada denah di
-              bawah untuk mengganti data.
+              💡 Hanya 10 ruangan yang terpasang perangkat sensor (CM201,
+              CU204–CU208, HU206–HU209). Klik ruangan pada denah di bawah untuk
+              mengganti data.
             </div>
           </div>
         </div>
