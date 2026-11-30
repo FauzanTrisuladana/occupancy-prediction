@@ -141,19 +141,19 @@ class DatasetSampler:
 
 
 def resolve_rooms(backend_base_url: str, fallback_rooms: list[str]) -> list[str]:
-    """Fetch active monitored room IDs from Backend, falling back to the 11 standard rooms."""
+    """Fetch active monitored room IDs from Backend overview, falling back to the 11 standard rooms."""
     sync_enabled = os.environ.get("SYNC_ROOMS_FROM_BACKEND", "true").lower() in ("1", "true", "yes")
     if not sync_enabled:
         return fallback_rooms
 
-    admin_ap_url = f"{backend_base_url.rstrip('/')}/api/v1/admin/ap"
+    overview_url = f"{backend_base_url.rstrip('/')}/api/v1/dashboard/overview"
     try:
-        resp = requests.get(admin_ap_url, timeout=5)
+        resp = requests.get(overview_url, timeout=5)
         if resp.ok:
-            data = resp.json().get("data") or []
+            rooms_data = (resp.json().get("data") or {}).get("rooms") or []
             rooms = [
                 str(item.get("room_id", "")).strip().upper()
-                for item in data
+                for item in rooms_data
                 if item.get("room_id")
             ]
             if rooms:

@@ -14,7 +14,6 @@ import { Route as DashboardRouteImport } from './routes/_dashboard'
 import { Route as DesainRouteImport } from './routes/desain'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
-import { Route as DashboardApRouteImport } from './routes/_dashboard/ap'
 import { Route as DashboardDashboardRouteImport } from './routes/_dashboard/dashboard'
 import { Route as DashboardGrafikRouteImport } from './routes/_dashboard/grafik'
 import { Route as DashboardModelRouteImport } from './routes/_dashboard/model'
@@ -43,11 +42,6 @@ const RegisterRoute = RegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DashboardApRoute = DashboardApRouteImport.update({
-  id: '/ap',
-  path: '/ap',
-  getParentRoute: () => DashboardRoute,
-} as any)
 const DashboardDashboardRoute = DashboardDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -69,7 +63,6 @@ export interface FileRoutesByFullPath {
   '/desain': typeof DesainRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
-  '/ap': typeof DashboardApRoute
   '/dashboard': typeof DashboardDashboardRoute
   '/grafik': typeof DashboardGrafikRoute
   '/model': typeof DashboardModelRoute
@@ -79,7 +72,6 @@ export interface FileRoutesByTo {
   '/desain': typeof DesainRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
-  '/ap': typeof DashboardApRoute
   '/dashboard': typeof DashboardDashboardRoute
   '/grafik': typeof DashboardGrafikRoute
   '/model': typeof DashboardModelRoute
@@ -91,7 +83,6 @@ export interface FileRoutesById {
   '/desain': typeof DesainRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
-  '/_dashboard/ap': typeof DashboardApRoute
   '/_dashboard/dashboard': typeof DashboardDashboardRoute
   '/_dashboard/grafik': typeof DashboardGrafikRoute
   '/_dashboard/model': typeof DashboardModelRoute
@@ -103,7 +94,6 @@ export interface FileRouteTypes {
     | '/desain'
     | '/login'
     | '/register'
-    | '/ap'
     | '/dashboard'
     | '/grafik'
     | '/model'
@@ -113,7 +103,6 @@ export interface FileRouteTypes {
     | '/desain'
     | '/login'
     | '/register'
-    | '/ap'
     | '/dashboard'
     | '/grafik'
     | '/model'
@@ -124,7 +113,6 @@ export interface FileRouteTypes {
     | '/desain'
     | '/login'
     | '/register'
-    | '/_dashboard/ap'
     | '/_dashboard/dashboard'
     | '/_dashboard/grafik'
     | '/_dashboard/model'
@@ -175,13 +163,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_dashboard/ap': {
-      id: '/_dashboard/ap'
-      path: '/ap'
-      fullPath: '/ap'
-      preLoaderRoute: typeof DashboardApRouteImport
-      parentRoute: typeof DashboardRoute
-    }
     '/_dashboard/dashboard': {
       id: '/_dashboard/dashboard'
       path: '/dashboard'
@@ -207,14 +188,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface DashboardRouteChildren {
-  DashboardApRoute: typeof DashboardApRoute
   DashboardDashboardRoute: typeof DashboardDashboardRoute
   DashboardGrafikRoute: typeof DashboardGrafikRoute
   DashboardModelRoute: typeof DashboardModelRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
-  DashboardApRoute: DashboardApRoute,
   DashboardDashboardRoute: DashboardDashboardRoute,
   DashboardGrafikRoute: DashboardGrafikRoute,
   DashboardModelRoute: DashboardModelRoute,

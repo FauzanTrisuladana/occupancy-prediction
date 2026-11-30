@@ -1,10 +1,11 @@
 import axios from 'axios'
 import { createServerFn } from '@tanstack/react-start'
-import type { ApConnectionStatus } from './apService'
 import type { ApiOccupancyLevel } from './roomUtils'
 import { formatApiDateTime } from './roomUtils'
 import { api } from './api'
 import { handleApiError } from './errorService'
+
+export type SensorConnectionStatus = 'ONLINE' | 'OFFLINE' | 'UNKNOWN'
 
 export type OverviewRoomRecord = {
   room_id: string
@@ -20,7 +21,7 @@ export type OverviewRoomRecord = {
   humidity_ratio?: number
   last_sync: string | null
   poll_ok?: boolean | null
-  connection_status?: ApConnectionStatus
+  connection_status?: SensorConnectionStatus
   last_poll_at?: string | null
 }
 
@@ -70,7 +71,7 @@ export type RoomLiveDetailData = {
   confidence?: number
   accuracy_percent?: number
   poll_ok?: boolean | null
-  connection_status?: ApConnectionStatus
+  connection_status?: SensorConnectionStatus
   last_poll_at?: string | null
   metrics: RoomLiveMetrics
 }

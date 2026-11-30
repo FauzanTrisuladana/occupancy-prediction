@@ -2,8 +2,8 @@ import * as React from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { cn } from '#/lib/utils'
 
-export type NavItemId = 'dashboard' | 'grafik' | 'model' | 'ap'
-export type NavRoutePath = '/dashboard' | '/grafik' | '/model' | '/ap'
+export type NavItemId = 'dashboard' | 'grafik' | 'model'
+export type NavRoutePath = '/dashboard' | '/grafik' | '/model'
 
 export interface NavItem {
   id: NavItemId
@@ -60,10 +60,6 @@ function ModelNavIcon({ className }: { className?: string }) {
   return <SvgIcon src="/icons/nav-model.svg" className={className} />
 }
 
-function WifiNavIcon({ className }: { className?: string }) {
-  return <SvgIcon src="/icons/nav-ap.svg" className={className} />
-}
-
 function LogoutNavIcon({ className }: { className?: string }) {
   return <SvgIcon src="/icons/logout.svg" className={className} />
 }
@@ -77,7 +73,6 @@ export const defaultNavItems: NavItem[] = [
   },
   { id: 'grafik', label: 'Grafik', href: '/grafik', icon: ChartLineNavIcon },
   { id: 'model', label: 'Model', href: '/model', icon: ModelNavIcon },
-  { id: 'ap', label: 'Manajemen Sensor', href: '/ap', icon: WifiNavIcon },
 ]
 
 export function Sidebar({
