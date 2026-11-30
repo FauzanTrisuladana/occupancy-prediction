@@ -421,7 +421,6 @@ def create_app(db_url: str | None = None) -> Flask:
                     room_items.append(
                         {
                             "room_id": room.room_id,
-                            "ap_id": room.ap_id,
                             "occupancy": int(reading.occupancy),
                             "level": "OCCUPIED" if is_occ else "EMPTY",
                             "status_label": "Ada Orang" if is_occ else "Tidak Ada Orang",
@@ -444,7 +443,6 @@ def create_app(db_url: str | None = None) -> Flask:
                     room_items.append(
                         {
                             "room_id": room.room_id,
-                            "ap_id": room.ap_id,
                             "occupancy": 0,
                             "level": "EMPTY",
                             "status_label": "Tidak Ada Orang",
@@ -509,8 +507,6 @@ def create_app(db_url: str | None = None) -> Flask:
                         "message": "Menunggu data sensor pertama.",
                         "data": {
                             "room_id": room.room_id,
-                            "ap_id": room.ap_id,
-                            "ip_address": room.ip_address,
                             "last_sync": None,
                             "occupancy": 0,
                             "level": "EMPTY",
@@ -540,8 +536,6 @@ def create_app(db_url: str | None = None) -> Flask:
                     "message": "Data live ruangan berhasil diambil.",
                     "data": {
                         "room_id": room.room_id,
-                        "ap_id": room.ap_id,
-                        "ip_address": room.ip_address,
                         "last_sync": latest.recorded_at.strftime("%Y-%m-%d %H:%M:%S"),
                         "occupancy": int(latest.occupancy),
                         "level": "OCCUPIED" if is_occ else "EMPTY",

@@ -4,7 +4,6 @@ import { useServerFn } from '@tanstack/react-start'
 import {
   AlertCircle,
   Building2,
-  Cpu,
   Info,
   MapPin,
   RefreshCw,
@@ -37,7 +36,7 @@ export interface RoomDetailDialogProps {
   roomId: string | null
   isOpen: boolean
   onClose: () => void
-  registeredApRoomIds?: Array<string>
+  monitoredRoomIds?: Array<string>
 }
 
 function buildFlatTrend(val: number, time?: string): Array<TrendPoint> {
@@ -51,7 +50,7 @@ export function RoomDetailDialog({
   roomId,
   isOpen,
   onClose,
-  registeredApRoomIds = [],
+  monitoredRoomIds = [],
 }: RoomDetailDialogProps) {
   const queryClient = useQueryClient()
   const getRoomLiveFn = useServerFn(getRoomLiveDetail)
@@ -59,7 +58,7 @@ export function RoomDetailDialog({
   const wsState = useWebSocketStatus()
 
   const canFetchLive = Boolean(
-    isOpen && roomId && registeredApRoomIds.includes(roomId),
+    isOpen && roomId && monitoredRoomIds.includes(roomId),
   )
 
   const roomLiveQuery = useQuery({
@@ -256,17 +255,6 @@ export function RoomDetailDialog({
           </div>
           <DialogTitle className="text-xl sm:text-2xl font-bold text-neutral-n900 dark:text-neutral-n10 flex items-center gap-2.5 flex-wrap">
             <span>Ruangan {roomId}</span>
-            {liveData?.ap_id && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-50 dark:bg-primary-950/50 border border-primary-200 dark:border-primary-800 text-xs font-semibold text-primary-700 dark:text-primary-300">
-                <Cpu className="size-3" />
-                <span>{liveData.ap_id}</span>
-              </span>
-            )}
-            {liveData?.ip_address && (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-neutral-n20 dark:bg-neutral-n700 border border-neutral-n40 dark:border-neutral-n600 text-xs font-medium text-neutral-n600 dark:text-neutral-n200">
-                {liveData.ip_address}
-              </span>
-            )}
             {liveData?.connection_status && (
               <span
                 className={cn(

@@ -25,22 +25,18 @@ CREATE TABLE IF NOT EXISTS `users` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
--- Tabel daftar ruangan termonitor beserta node sensor lingkungan
+-- Tabel daftar ruangan termonitor (Lantai 2 DTEDI SV UGM)
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `rooms` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `room_id` VARCHAR(50) NOT NULL,
-  `ap_id` VARCHAR(64) NOT NULL,
-  `ip_address` VARCHAR(64) NOT NULL DEFAULT '10.10.2.100',
-  `snmp_community` VARCHAR(64) NOT NULL DEFAULT 'Temp-Hum-Light-CO2',
   `connection_status` VARCHAR(20) NOT NULL DEFAULT 'ONLINE',
   `poll_ok` TINYINT(1) NOT NULL DEFAULT 1,
   `last_poll_at` DATETIME NULL DEFAULT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `ix_rooms_room_id` (`room_id`),
-  UNIQUE KEY `uq_rooms_ap_id` (`ap_id`)
+  UNIQUE KEY `ix_rooms_room_id` (`room_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
@@ -90,16 +86,16 @@ CREATE TABLE IF NOT EXISTS `model_metadata` (
 -- Seed awal 11 ruangan termonitor Lantai 2 DTEDI SV UGM
 -- (Akun admin default & metadata model aktif diisi otomatis saat Backend start)
 -- ----------------------------------------------------------------------------
-INSERT IGNORE INTO `rooms` (`room_id`, `ap_id`, `ip_address`, `snmp_community`, `connection_status`, `poll_ok`)
+INSERT IGNORE INTO `rooms` (`room_id`, `connection_status`, `poll_ok`)
 VALUES
-  ('CM201',  'SENS-CM201',  '10.10.2.101', 'Temp-Hum-Light-CO2', 'ONLINE', 1),
-  ('CU204',  'SENS-CU204',  '10.10.2.102', 'Temp-Hum-Light-CO2', 'ONLINE', 1),
-  ('CU205',  'SENS-CU205',  '10.10.2.103', 'Temp-Hum-Light-CO2', 'ONLINE', 1),
-  ('CU206',  'SENS-CU206',  '10.10.2.104', 'Temp-Hum-Light-CO2', 'ONLINE', 1),
-  ('CU207',  'SENS-CU207',  '10.10.2.105', 'Temp-Hum-Light-CO2', 'ONLINE', 1),
-  ('CU208',  'SENS-CU208',  '10.10.2.106', 'Temp-Hum-Light-CO2', 'ONLINE', 1),
-  ('HU202A', 'SENS-HU202A', '10.10.2.107', 'Temp-Hum-Light-CO2', 'ONLINE', 1),
-  ('HU206',  'SENS-HU206',  '10.10.2.108', 'Temp-Hum-Light-CO2', 'ONLINE', 1),
-  ('HU207',  'SENS-HU207',  '10.10.2.109', 'Temp-Hum-Light-CO2', 'ONLINE', 1),
-  ('HU208',  'SENS-HU208',  '10.10.2.110', 'Temp-Hum-Light-CO2', 'ONLINE', 1),
-  ('HU209',  'SENS-HU209',  '10.10.2.111', 'Temp-Hum-Light-CO2', 'ONLINE', 1);
+  ('CM201',  'ONLINE', 1),
+  ('CU204',  'ONLINE', 1),
+  ('CU205',  'ONLINE', 1),
+  ('CU206',  'ONLINE', 1),
+  ('CU207',  'ONLINE', 1),
+  ('CU208',  'ONLINE', 1),
+  ('HU202A', 'ONLINE', 1),
+  ('HU206',  'ONLINE', 1),
+  ('HU207',  'ONLINE', 1),
+  ('HU208',  'ONLINE', 1),
+  ('HU209',  'ONLINE', 1);

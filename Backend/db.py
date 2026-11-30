@@ -55,15 +55,12 @@ class User(Base):
 
 
 class Room(Base):
-    """Monitored rooms and attached IoT sensor node registry."""
+    """Monitored rooms registry for Floor 2 DTEDI SV UGM."""
 
     __tablename__ = "rooms"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     room_id: Mapped[str] = mapped_column(String(50), unique=True, nullable=False, index=True)
-    ap_id: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
-    ip_address: Mapped[str] = mapped_column(String(64), nullable=False, default="10.10.2.100")
-    snmp_community: Mapped[str] = mapped_column(String(64), nullable=False, default="DHT22-CO2-LUX")
     connection_status: Mapped[str] = mapped_column(String(20), nullable=False, default="ONLINE")
     poll_ok: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     last_poll_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
@@ -76,9 +73,6 @@ class Room(Base):
         return {
             "id": self.id,
             "room_id": self.room_id,
-            "ap_id": self.ap_id,
-            "ip_address": self.ip_address,
-            "snmp_community": self.snmp_community,
             "connection_status": self.connection_status,
             "poll_ok": self.poll_ok,
             "last_poll_at": self.last_poll_at.strftime("%Y-%m-%d %H:%M:%S")

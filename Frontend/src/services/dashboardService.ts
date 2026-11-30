@@ -9,7 +9,6 @@ export type SensorConnectionStatus = 'ONLINE' | 'OFFLINE' | 'UNKNOWN'
 
 export type OverviewRoomRecord = {
   room_id: string
-  ap_id: string
   occupancy: number
   level: ApiOccupancyLevel
   status_label: string
@@ -62,8 +61,6 @@ export type RoomLiveMetrics = {
 
 export type RoomLiveDetailData = {
   room_id: string
-  ap_id: string
-  ip_address?: string
   last_sync: string | null
   occupancy: number
   level: ApiOccupancyLevel
@@ -96,22 +93,13 @@ export type RoomLiveDetailResult =
       data: null
     }
 
-export function extractRoomIdFromAp(apOrRoomId: string): string {
-  const trimmed = apOrRoomId.trim()
-  if (!trimmed) return ''
-  const dashIdx = trimmed.lastIndexOf('-')
-  return dashIdx >= 0
-    ? trimmed.slice(dashIdx + 1).toUpperCase()
-    : trimmed.toUpperCase()
-}
-
 export function normalizeOverviewRooms(
   rooms: Array<OverviewRoomRecord>,
 ): Array<OverviewRoomRecord> {
   const byRoom = new Map<string, OverviewRoomRecord>()
 
   rooms.forEach((candidate) => {
-    const roomId = extractRoomIdFromAp(candidate.room_id || candidate.ap_id)
+    const roomId = candidate.room_id.trim().toUpperCase()
     if (!roomId) return
     const existing = byRoom.get(roomId)
     if (!existing) {
@@ -182,11 +170,9 @@ export const getRoomLiveDetail = createServerFn({ method: 'GET' })
       const payload = response.data
       const detailData: RoomLiveDetailData | undefined =
         payload.data ??
-        (payload.room_id && payload.ap_id && payload.metrics
+        (payload.room_id && payload.metrics
           ? {
               room_id: payload.room_id,
-              ap_id: payload.ap_id,
-              ip_address: payload.ip_address,
               last_sync: payload.last_sync ?? null,
               occupancy: payload.occupancy ?? 0,
               level: payload.level ?? 'EMPTY',

@@ -43,7 +43,7 @@ function DashboardPage() {
     return statuses
   }, [overviewRooms])
 
-  const registeredApRoomIds = useMemo(() => {
+  const monitoredRoomIds = useMemo(() => {
     return overviewRooms.map((room) => room.room_id)
   }, [overviewRooms])
 
@@ -61,7 +61,7 @@ function DashboardPage() {
     setSelectedRoomId(roomId)
     if (
       DENAH_ROOMS.some((r) => r.id === roomId) ||
-      registeredApRoomIds.includes(roomId)
+      monitoredRoomIds.includes(roomId)
     ) {
       setIsDialogOpen(true)
     }
@@ -141,7 +141,7 @@ function DashboardPage() {
         roomId={selectedRoomId}
         isOpen={isDialogOpen}
         onClose={() => setIsDialogOpen(false)}
-        registeredApRoomIds={registeredApRoomIds}
+        monitoredRoomIds={monitoredRoomIds}
       />
     </>
   )

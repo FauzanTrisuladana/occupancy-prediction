@@ -56,14 +56,11 @@ def seed_initial_data(session: Session, ml_service: OccupancyMLService) -> None:
         r.room_id: r for r in session.execute(select(Room)).scalars().all()
     }
     now = now_local_naive()
-    for room_cfg in MONITORED_ROOMS:
-        if room_cfg["room_id"] not in existing_rooms:
+    for room_id in MONITORED_ROOMS:
+        if room_id not in existing_rooms:
             session.add(
                 Room(
-                    room_id=room_cfg["room_id"],
-                    ap_id=room_cfg["ap_id"],
-                    ip_address=room_cfg["ip_address"],
-                    snmp_community="Temp-Hum-Light-CO2",
+                    room_id=room_id,
                     connection_status="ONLINE",
                     poll_ok=True,
                     last_poll_at=now,
@@ -139,12 +136,12 @@ def seed_initial_data(session: Session, ml_service: OccupancyMLService) -> None:
             },
         )
 
-        for idx, room_cfg in enumerate(MONITORED_ROOMS):
+        for idx, room_id in enumerate(MONITORED_ROOMS):
             sample = occupied_sample if idx % 3 == 0 else empty_sample
             pred = ml_service.predict(sample)
             session.add(
                 SensorReading(
-                    room_id=room_cfg["room_id"],
+                    room_id=room_id,
                     temperature=float(sample["Temperature"]),
                     humidity=float(sample["Humidity"]),
                     light=float(sample["Light"]),

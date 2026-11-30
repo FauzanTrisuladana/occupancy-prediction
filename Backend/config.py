@@ -20,18 +20,18 @@ DATASET_FEATURE_RANGES: dict[str, tuple[float, float]] = {
     "HumidityRatio": (0.00267412691390407, 0.00647601323671025),
 }
 
-MONITORED_ROOMS: list[dict[str, str]] = [
-    {"room_id": "CM201", "ap_id": "SENS-CM201", "ip_address": "10.10.2.101"},
-    {"room_id": "CU204", "ap_id": "SENS-CU204", "ip_address": "10.10.2.102"},
-    {"room_id": "CU205", "ap_id": "SENS-CU205", "ip_address": "10.10.2.103"},
-    {"room_id": "CU206", "ap_id": "SENS-CU206", "ip_address": "10.10.2.104"},
-    {"room_id": "CU207", "ap_id": "SENS-CU207", "ip_address": "10.10.2.105"},
-    {"room_id": "CU208", "ap_id": "SENS-CU208", "ip_address": "10.10.2.106"},
-    {"room_id": "HU202A", "ap_id": "SENS-HU202A", "ip_address": "10.10.2.107"},
-    {"room_id": "HU206", "ap_id": "SENS-HU206", "ip_address": "10.10.2.108"},
-    {"room_id": "HU207", "ap_id": "SENS-HU207", "ip_address": "10.10.2.109"},
-    {"room_id": "HU208", "ap_id": "SENS-HU208", "ip_address": "10.10.2.110"},
-    {"room_id": "HU209", "ap_id": "SENS-HU209", "ip_address": "10.10.2.111"},
+MONITORED_ROOMS: list[str] = [
+    "CM201",
+    "CU204",
+    "CU205",
+    "CU206",
+    "CU207",
+    "CU208",
+    "HU202A",
+    "HU206",
+    "HU207",
+    "HU208",
+    "HU209",
 ]
 
 
