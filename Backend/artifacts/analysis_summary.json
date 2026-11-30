@@ -1,8 +1,8 @@
 {
   "version": "1.0.0",
-  "deployed_at": "2026-11-30 12:17:36 WIB",
+  "deployed_at": "2026-11-30 12:38:48 WIB",
   "dataset": {
-    "source": "docs/latihan/ocupancy_dataset.csv",
+    "source": "ocupancy_dataset.csv",
     "total_rows": 20560,
     "train_rows": 14392,
     "test_rows": 6168,

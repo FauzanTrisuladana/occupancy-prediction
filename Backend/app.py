@@ -52,8 +52,8 @@ def _parse_datetime(raw: str | None) -> datetime | None:
 
 
 def create_app(db_url: str | None = None) -> Flask:
-    """Create and configure Flask application instance."""
-    app = Flask(__name__)
+    """Create and configure API-only Flask application instance."""
+    app = Flask(__name__, static_folder=None, template_folder=None)
     app.config["SECRET_KEY"] = SECRET_KEY
 
     engine = create_db_engine(db_url)

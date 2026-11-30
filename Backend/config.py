@@ -8,11 +8,10 @@ from urllib.parse import quote_plus
 
 BASE_DIR = Path(__file__).resolve().parent
 ARTIFACTS_DIR = BASE_DIR / "artifacts"
-FALLBACK_ARTIFACTS_DIR = BASE_DIR / "tugas" / "web" / "artifacts"
 
 FEATURE_COLUMNS = ["Temperature", "Humidity", "Light", "CO2", "HumidityRatio"]
 
-# Exact min/max ranges from deploy-flask/docs/latihan/ocupancy_dataset.csv
+# Exact min/max ranges from ocupancy_dataset.csv
 DATASET_FEATURE_RANGES: dict[str, tuple[float, float]] = {
     "Temperature": (19.0, 24.4083333333333),
     "Humidity": (16.745, 39.5),

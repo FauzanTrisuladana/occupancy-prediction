@@ -3,6 +3,7 @@
 
 import json
 import math
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -101,9 +102,24 @@ def evaluate_models(
     return results, best_name, best_pipeline
 
 
+def _resolve_dataset_path(backend_dir: Path) -> Path:
+    env_path = os.environ.get("DATASET_PATH", "").strip()
+    if env_path:
+        return Path(env_path)
+    shared_path = backend_dir.parent / "Simulator" / "data" / "ocupancy_dataset.csv"
+    if shared_path.exists():
+        return shared_path
+    local_path = backend_dir / "data" / "ocupancy_dataset.csv"
+    if local_path.exists():
+        return local_path
+    raise FileNotFoundError(
+        f"Dataset CSV not found at {shared_path} or {local_path}"
+    )
+
+
 def main() -> None:
     backend_dir = Path(__file__).resolve().parent
-    dataset_path = backend_dir / "docs" / "latihan" / "ocupancy_dataset.csv"
+    dataset_path = _resolve_dataset_path(backend_dir)
     artifacts_dir = backend_dir / "artifacts"
     artifacts_dir.mkdir(parents=True, exist_ok=True)
     model_path = artifacts_dir / "occupancy_model.joblib"
@@ -152,7 +168,7 @@ def main() -> None:
         "version": "1.0.0",
         "deployed_at": deployed_at,
         "dataset": {
-            "source": "docs/latihan/ocupancy_dataset.csv",
+            "source": "ocupancy_dataset.csv",
             "total_rows": int(len(df)),
             "train_rows": int(len(x_train)),
             "test_rows": int(len(x_test)),

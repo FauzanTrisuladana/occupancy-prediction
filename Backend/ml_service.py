@@ -12,19 +12,15 @@ import pandas as pd
 from config import (
     ARTIFACTS_DIR,
     DATASET_FEATURE_RANGES,
-    FALLBACK_ARTIFACTS_DIR,
     FEATURE_COLUMNS,
 )
 
 
 def _resolve_artifact_path(filename: str) -> Path:
-    primary = ARTIFACTS_DIR / filename
-    if primary.exists():
-        return primary
-    fallback = FALLBACK_ARTIFACTS_DIR / filename
-    if fallback.exists():
-        return fallback
-    raise FileNotFoundError(f"ML artifact '{filename}' not found in {ARTIFACTS_DIR} or {FALLBACK_ARTIFACTS_DIR}")
+    artifact_path = ARTIFACTS_DIR / filename
+    if artifact_path.exists():
+        return artifact_path
+    raise FileNotFoundError(f"ML artifact '{filename}' not found in {ARTIFACTS_DIR}")
 
 
 class OccupancyMLService:
