@@ -6,12 +6,8 @@ services:
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
-    environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-occupancy_root_pass}
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-occupancy_db}
-      MYSQL_USER: ${MYSQL_USER:-occupancy_user}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-occupancy_pass}
-      TZ: ${TZ:-Asia/Jakarta}
+    env_file:
+      - .env
     volumes:
       - mysql_data:/var/lib/mysql
     expose:
@@ -32,14 +28,10 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
-    environment:
-      PMA_HOST: mysql
-      PMA_PORT: "3306"
-      PMA_ARBITRARY: "0"
-      UPLOAD_LIMIT: ${PMA_UPLOAD_LIMIT:-64M}
-      TZ: ${TZ:-Asia/Jakarta}
+    env_file:
+      - .env
     ports:
-      - "${PMA_PORT:-8080}:80"
+      - "${PMA_HOST_PORT}:80"
     networks:
       - occupancy_net
 
@@ -52,22 +44,10 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
-    environment:
-      PYTHONDONTWRITEBYTECODE: "1"
-      PYTHONUNBUFFERED: "1"
-      MYSQL_HOST: mysql
-      MYSQL_PORT: "3306"
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-occupancy_db}
-      MYSQL_USER: ${MYSQL_USER:-occupancy_user}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-occupancy_pass}
-      SECRET_KEY: ${SECRET_KEY:-occupancy-prediction-secret-key-change-in-vps}
-      TOKEN_MAX_AGE_SECONDS: ${TOKEN_MAX_AGE_SECONDS:-604800}
-      DEFAULT_ADMIN_NAME: ${DEFAULT_ADMIN_NAME:-Administrator DTEDI}
-      DEFAULT_ADMIN_EMAIL: ${DEFAULT_ADMIN_EMAIL:-admin@ugm.ac.id}
-      DEFAULT_ADMIN_PASSWORD: ${DEFAULT_ADMIN_PASSWORD:-admin1234}
-      TZ: ${TZ:-Asia/Jakarta}
+    env_file:
+      - .env
     ports:
-      - "${BACKEND_PORT:-8000}:8000"
+      - "${BACKEND_PORT}:8000"
     healthcheck:
       test: ["CMD", "/opt/venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
       interval: 15s
@@ -86,14 +66,8 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-    environment:
-      PYTHONDONTWRITEBYTECODE: "1"
-      PYTHONUNBUFFERED: "1"
-      BACKEND_URL: ${BACKEND_INTERNAL_URL:-http://backend:8000}
-      INTERVAL_SECONDS: ${INTERVAL_SECONDS:-30}
-      SYNC_ROOMS_FROM_BACKEND: ${SYNC_ROOMS_FROM_BACKEND:-true}
-      SIMULATOR_ROOMS: ${SIMULATOR_ROOMS:-}
-      TZ: ${TZ:-Asia/Jakarta}
+    env_file:
+      - .env
     networks:
       - occupancy_net
 
@@ -106,15 +80,10 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-    environment:
-      NODE_ENV: production
-      PORT: "3000"
-      SERVER_URL: ${BACKEND_INTERNAL_URL:-http://backend:8000}
-      VITE_APP_TITLE: ${VITE_APP_TITLE:-PLMD · Sistem Prediksi Okupansi Ruangan}
-      VITE_ENV: ${VITE_ENV:-production}
-      TZ: ${TZ:-Asia/Jakarta}
+    env_file:
+      - .env
     ports:
-      - "${FRONTEND_PORT:-3000}:3000"
+      - "${FRONTEND_PORT}:3000"
     networks:
       - occupancy_net
 
