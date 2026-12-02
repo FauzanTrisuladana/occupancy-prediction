@@ -31,6 +31,9 @@ export interface OccupancyDataPoint {
   status: StatusLevelType
   statusLabel: string
   confidence: number
+  occupancyRate?: number
+  occupiedSamples?: number
+  totalSamples?: number
   occupiedRoomsCount?: number
   totalRoomsCount?: number
   temperature: number

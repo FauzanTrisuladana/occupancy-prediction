@@ -30,18 +30,67 @@ from db import (
     now_local_naive,
 )
 from ml_service import OccupancyMLService
+from grafik_service import DEFAULT_MAX_POINTS, MAX_POINTS_LIMIT, query_grafik_series
 from seed import seed_initial_data, wait_for_database
 
 
-def _parse_datetime(raw: str | None) -> datetime | None:
+def _parse_datetime(raw: str | None, *, is_end: bool = False) -> datetime | None:
     if not raw:
         return None
     cleaned = raw.strip().replace("T", " ")
     for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
         try:
-            return datetime.strptime(cleaned, fmt)
+            dt = datetime.strptime(cleaned, fmt)
+            if is_end:
+                if fmt == "%Y-%m-%d":
+                    return dt.replace(hour=23, minute=59, second=59)
+                if fmt == "%Y-%m-%d %H:%M":
+                    return dt.replace(second=59)
+            return dt
         except ValueError:
             continue
+    return None
+
+
+def _resolve_preset_bounds(range_param: str, now: datetime) -> tuple[datetime, datetime] | None:
+    delta_map = {
+        "1h": timedelta(hours=1),
+        "3h": timedelta(hours=3),
+        "6h": timedelta(hours=6),
+        "12h": timedelta(hours=12),
+        "1d": timedelta(days=1),
+        "2d": timedelta(days=2),
+        "7d": timedelta(days=7),
+    }
+    if range_param in delta_map:
+        return now - delta_map[range_param], now
+
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    if range_param == "today":
+        return today_start, now
+    if range_param == "yesterday":
+        y_start = today_start - timedelta(days=1)
+        return y_start, y_start.replace(hour=23, minute=59, second=59)
+    if range_param == "this_week":
+        week_start = today_start - timedelta(days=today_start.weekday())
+        return week_start, now
+    if range_param == "prev_week":
+        prev_start = today_start - timedelta(days=today_start.weekday() + 7)
+        prev_end = (prev_start + timedelta(days=6)).replace(hour=23, minute=59, second=59)
+        return prev_start, prev_end
+    if range_param == "this_month":
+        return today_start.replace(day=1), now
+    if range_param == "prev_month":
+        first_this_month = today_start.replace(day=1)
+        last_prev = first_this_month - timedelta(days=1)
+        return last_prev.replace(day=1), last_prev.replace(hour=23, minute=59, second=59)
+    if range_param == "this_year":
+        return today_start.replace(month=1, day=1), now
+    if range_param == "prev_year":
+        return (
+            datetime(now.year - 1, 1, 1, 0, 0, 0),
+            datetime(now.year - 1, 12, 31, 23, 59, 59),
+        )
     return None
 
 
@@ -560,86 +609,49 @@ def create_app(db_url: str | None = None) -> Flask:
         if room_param == "ALL":
             room_param = ""
 
-        from_param = request.args.get("from") or request.args.get("start_date")
-        to_param = request.args.get("to") or request.args.get("end_date")
-        range_param = (request.args.get("range") or "").strip()
+        from_param = request.args.get("from") or request.args.get("start_date") or request.args.get("start")
+        to_param = request.args.get("to") or request.args.get("end_date") or request.args.get("end")
+        range_param = (request.args.get("range") or request.args.get("timeframe") or "").strip()
+
+        raw_limit = request.args.get("limit")
+        limit: int | None = None
+        if raw_limit is not None and raw_limit != "":
+            try:
+                limit = max(1, min(5000, int(raw_limit)))
+            except ValueError:
+                limit = None
 
         try:
-            limit = max(1, min(5000, int(request.args.get("limit", 1500))))
+            max_points = max(
+                1,
+                min(
+                    MAX_POINTS_LIMIT,
+                    int(request.args.get("max_points", DEFAULT_MAX_POINTS)),
+                ),
+            )
         except ValueError:
-            limit = 1500
+            max_points = DEFAULT_MAX_POINTS
 
-        start_dt = _parse_datetime(from_param)
-        end_dt = _parse_datetime(to_param)
+        start_dt = _parse_datetime(from_param, is_end=False)
+        end_dt = _parse_datetime(to_param, is_end=True)
         if start_dt is None and range_param:
-            now = now_local_naive()
-            delta_map = {
-                "1h": timedelta(hours=1),
-                "3h": timedelta(hours=3),
-                "6h": timedelta(hours=6),
-                "12h": timedelta(hours=12),
-                "1d": timedelta(days=1),
-                "2d": timedelta(days=2),
-                "7d": timedelta(days=7),
-            }
-            if range_param in delta_map:
-                start_dt = now - delta_map[range_param]
-                end_dt = end_dt or now
+            preset_bounds = _resolve_preset_bounds(range_param, now_local_naive())
+            if preset_bounds is not None:
+                start_dt, preset_end = preset_bounds
+                end_dt = end_dt or preset_end
+
+        has_explicit_range = start_dt is not None or end_dt is not None or bool(range_param)
 
         with SessionLocal() as session:
-            stmt = select(SensorReading)
-            if room_param:
-                stmt = stmt.where(SensorReading.room_id == room_param)
-            if start_dt is not None:
-                stmt = stmt.where(SensorReading.recorded_at >= start_dt)
-            if end_dt is not None:
-                stmt = stmt.where(SensorReading.recorded_at <= end_dt)
-
-            rows = session.execute(
-                stmt.order_by(desc(SensorReading.recorded_at), desc(SensorReading.id)).limit(limit)
-            ).scalars().all()
-            rows.reverse()
-
-            if not room_param and rows:
-                # Aggregate multiple rooms per timestamp bucket (down to 10-sec resolution)
-                buckets: dict[str, list[SensorReading]] = {}
-                for r in rows:
-                    bucket_key = r.recorded_at.strftime("%Y-%m-%d %H:%M") + f":{int(r.recorded_at.second // 15) * 15:02d}"
-                    buckets.setdefault(bucket_key, []).append(r)
-
-                aggregated: list[dict[str, Any]] = []
-                for ts_key in sorted(buckets.keys()):
-                    items = buckets[ts_key]
-                    n = len(items)
-                    avg_temp = sum(i.temperature for i in items) / n
-                    avg_hum = sum(i.humidity for i in items) / n
-                    avg_light = sum(i.light for i in items) / n
-                    avg_co2 = sum(i.co2 for i in items) / n
-                    avg_hr = sum(i.humidity_ratio for i in items) / n
-                    any_occ = 1 if any(int(i.occupancy) == 1 for i in items) else 0
-                    occ_count = sum(1 for i in items if int(i.occupancy) == 1)
-                    avg_conf = sum(i.confidence for i in items) / n
-
-                    aggregated.append(
-                        {
-                            "ts": ts_key,
-                            "room_id": "ALL",
-                            "temperature": round(avg_temp, 2),
-                            "humidity": round(avg_hum, 2),
-                            "light": round(avg_light, 2),
-                            "co2": round(avg_co2, 2),
-                            "humidity_ratio": round(avg_hr, 6),
-                            "occupancy": any_occ,
-                            "occupied_rooms_count": occ_count,
-                            "total_rooms_count": n,
-                            "level": "OCCUPIED" if any_occ == 1 else "EMPTY",
-                            "status_label": "Ada Orang" if any_occ == 1 else "Tidak Ada Orang",
-                            "confidence": round(avg_conf, 2),
-                        }
-                    )
-                data_out = aggregated
-            else:
-                data_out = [r.to_dict() for r in rows]
+            data_out, aggregation = query_grafik_series(
+                session=session,
+                room_param=room_param,
+                start_dt=start_dt,
+                end_dt=end_dt,
+                limit=limit,
+                max_points=max_points,
+                has_explicit_range=has_explicit_range,
+            )
 
             return jsonify(
                 {
@@ -651,6 +663,7 @@ def create_app(db_url: str | None = None) -> Flask:
                         "to": end_dt.strftime("%Y-%m-%d %H:%M:%S") if end_dt else None,
                         "range": range_param or None,
                     },
+                    "aggregation": aggregation,
                     "data": data_out,
                 }
             )

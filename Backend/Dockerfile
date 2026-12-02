@@ -16,7 +16,7 @@ RUN groupadd --system --gid 1001 appgroup && \
     useradd --system --uid 1001 --gid appgroup --no-create-home appuser
 
 COPY --from=builder /opt/venv /opt/venv
-COPY --chown=appuser:appgroup config.py db.py ml_service.py seed.py app.py ./
+COPY --chown=appuser:appgroup config.py db.py ml_service.py seed.py grafik_service.py app.py ./
 COPY --chown=appuser:appgroup artifacts ./artifacts
 
 USER appuser

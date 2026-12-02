@@ -26,6 +26,7 @@ export type GetHistoryParams = {
   range?: string
   timeframe?: string
   limit?: number
+  max_points?: number
 }
 
 export type HistoryChartRecord = {
@@ -37,11 +38,23 @@ export type HistoryChartRecord = {
   co2: number
   humidity_ratio: number
   occupancy: number
+  occupancy_rate?: number
+  occupied_samples?: number
+  total_samples?: number
   occupied_rooms_count?: number
   total_rooms_count?: number
   level?: ApiOccupancyLevel
   status_label?: string
   confidence?: number
+}
+
+export type HistoryAggregationMeta = {
+  mode: 'raw' | 'cycle_avg' | 'tiered_avg' | 'empty'
+  bucket_seconds: number
+  bucket_label: string
+  point_count: number
+  raw_count: number
+  max_points: number
 }
 
 export type HistoryChartResponse = {
@@ -53,6 +66,7 @@ export type HistoryChartResponse = {
     to?: string | null
     range?: string | null
   }
+  aggregation?: HistoryAggregationMeta
   data: Array<HistoryChartRecord>
 }
 
@@ -87,6 +101,7 @@ function formatChartTimeLabels(
     )
     if (!match) {
       return {
+        year: '',
         date: item.ts,
         monthDay: item.ts,
         hm: item.ts,
@@ -95,6 +110,7 @@ function formatChartTimeLabels(
     }
     const sec = match[4] || '00'
     return {
+      year: match[1],
       date: `${match[1]}-${match[2]}`,
       monthDay: match[2],
       hm: match[3],
@@ -102,13 +118,14 @@ function formatChartTimeLabels(
     }
   })
 
+  const uniqueYears = new Set(parsed.map((p) => p.year).filter(Boolean))
   const uniqueDates = new Set(parsed.map((p) => p.date))
   const isMultiDay = uniqueDates.size > 1
   const isDaily =
     isMultiDay && parsed.every((p) => p.hm === '00:00' && p.hms === '00:00:00')
 
   if (isDaily) {
-    return parsed.map((p) => p.monthDay)
+    return parsed.map((p) => (uniqueYears.size > 1 ? p.date : p.monthDay))
   }
 
   const shortLabels = parsed.map((p) =>
@@ -182,6 +199,18 @@ export function mapHistoryRecordsToGrafikData(
       status,
       statusLabel: occNum === 1 ? 'Ada Orang' : 'Tidak Ada Orang',
       confidence: Number.isFinite(confidence) ? confidence : 0,
+      occupancyRate:
+        record.occupancy_rate !== undefined
+          ? Number(record.occupancy_rate)
+          : undefined,
+      occupiedSamples:
+        record.occupied_samples !== undefined
+          ? Number(record.occupied_samples)
+          : undefined,
+      totalSamples:
+        record.total_samples !== undefined
+          ? Number(record.total_samples)
+          : undefined,
       occupiedRoomsCount: record.occupied_rooms_count,
       totalRoomsCount: record.total_rooms_count,
       temperature: Number.isFinite(temperature) ? temperature : 0,
@@ -233,9 +262,10 @@ export const getHistoryChart = createServerFn({ method: 'GET' })
               to: endVal,
               date: rawParams.date,
               range: rawParams.range ?? rawParams.timeframe,
-              limit: rawParams.limit ?? 1500,
+              limit: rawParams.limit,
+              max_points: rawParams.max_points ?? 50,
             }
-          : { limit: 1500 },
+          : { max_points: 50 },
       })
       return {
         ...response.data,

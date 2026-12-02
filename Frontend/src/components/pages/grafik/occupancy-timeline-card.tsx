@@ -116,15 +116,34 @@ export function OccupancyTimelineCard({
                           Status: {label} ({entry.occupancyValue})
                         </span>
                       </div>
-                      <div className="text-neutral-500 text-[11px]">
-                        Confidence: <strong>{entry.confidence}%</strong>
-                        {entry.occupiedRoomsCount !== undefined &&
-                          entry.totalRoomsCount !== undefined && (
-                            <span>
-                              {' '}
-                              · {entry.occupiedRoomsCount}/
-                              {entry.totalRoomsCount} Ruangan Terisi
-                            </span>
+                      <div className="text-neutral-500 text-[11px] space-y-0.5">
+                        <div>
+                          Confidence: <strong>{entry.confidence}%</strong>
+                          {entry.occupiedRoomsCount !== undefined &&
+                            entry.totalRoomsCount !== undefined && (
+                              <span>
+                                {' '}
+                                · {entry.occupiedRoomsCount}/
+                                {entry.totalRoomsCount} Ruangan Terisi
+                              </span>
+                            )}
+                        </div>
+                        {entry.totalSamples !== undefined &&
+                          entry.totalSamples > 1 && (
+                            <div>
+                              Agregasi:{' '}
+                              <strong>
+                                {entry.occupancyRate ??
+                                  Math.round(
+                                    ((entry.occupiedSamples ?? 0) /
+                                      entry.totalSamples) *
+                                      100,
+                                  )}
+                                %
+                              </strong>{' '}
+                              terisi ({entry.occupiedSamples ?? 0}/
+                              {entry.totalSamples} sampel)
+                            </div>
                           )}
                       </div>
                       <div className="pt-1 border-t border-neutral-200 dark:border-neutral-700 text-[11px] text-neutral-600 dark:text-neutral-300 grid grid-cols-2 gap-x-3 gap-y-0.5">
